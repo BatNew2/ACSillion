@@ -21,18 +21,15 @@ interface Props {
   /** the player whose row is highlighted (when opened from the finish screen) */
   highlight: string | null;
   onClose: () => void;
-  onReset: () => void;
 }
 
 /** Mounted only while open; shows itself as a modal dialog. */
-export default function Leaderboard({ entries, dateKey, highlight, onClose, onReset }: Props) {
+export default function Leaderboard({ entries, dateKey, highlight, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const mineRef = useRef<HTMLTableRowElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const uid = useId();
   const [tab, setTab] = useState<Tab>('today');
-  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     const dlg = ref.current;
@@ -48,10 +45,6 @@ export default function Leaderboard({ entries, dateKey, highlight, onClose, onRe
   useEffect(() => {
     mineRef.current?.scrollIntoView({ block: 'nearest' });
   }, [tab]);
-
-  useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-  }, [confirming]);
 
   const onTabKey = (e: React.KeyboardEvent, i: number) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -191,35 +184,9 @@ export default function Leaderboard({ entries, dateKey, highlight, onClose, onRe
           </p>
 
           <div className={styles.foot}>
-            {confirming ? (
-              <div className={styles.confirm}>
-                <p className={styles.warn} role="alert">
-                  clear all scores? this can&apos;t be undone
-                </p>
-                <button ref={cancelRef} type="button" className="btn ghost sm" onClick={() => setConfirming(false)}>
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className={`btn sm ${styles.danger}`}
-                  onClick={() => {
-                    onReset();
-                    setConfirming(false);
-                  }}
-                >
-                  Clear
-                </button>
-              </div>
-            ) : (
-              <>
-                <button type="button" className={styles.reset} onClick={() => setConfirming(true)} disabled={entries.length === 0}>
-                  Reset board
-                </button>
-                <button type="button" className="btn" onClick={onClose}>
-                  Close
-                </button>
-              </>
-            )}
+            <button type="button" className="btn" onClick={onClose}>
+              Close
+            </button>
           </div>
         </div>
       </div>

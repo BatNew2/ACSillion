@@ -18,7 +18,7 @@ import { classify } from '@/lib/classify';
 import { shownAnswer } from '@/lib/display';
 import { hashString, jakartaDateKey, pickDrive } from '@/lib/daily';
 import { cleanName, makeEntry, nameKey, rankBoard, type BoardEntry } from '@/lib/leaderboard';
-import { addBoardEntry, clearBoard, loadBoard, saveName, setSoundPref } from '@/lib/storage';
+import { addBoardEntry, loadBoard, saveName, setSoundPref } from '@/lib/storage';
 import {
   playEngine,
   playGo,
@@ -136,12 +136,6 @@ export default function Page() {
   const openBoard = () => {
     setBoard(loadBoard());
     setBoardOpen(true);
-  };
-
-  const resetBoard = () => {
-    clearBoard();
-    setBoard([]);
-    setToday(null);
   };
 
   /* Returns the rejection reason when the attempt is not accepted (no turn is submitted, the clock keeps
@@ -339,7 +333,6 @@ export default function Page() {
           dateKey={jakartaDateKey(new Date())}
           highlight={phase === 'finish' ? player : null}
           onClose={() => setBoardOpen(false)}
-          onReset={resetBoard}
         />
       )}
       <HowToPlay open={helpOpen} onClose={() => setHelpOpen(false)} />

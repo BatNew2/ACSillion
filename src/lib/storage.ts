@@ -52,14 +52,6 @@ export function addBoardEntry(entry: BoardEntry): BoardEntry[] {
   return next;
 }
 
-export function clearBoard(): void {
-  try {
-    window.localStorage.removeItem(BOARD_KEY);
-  } catch {
-    /* ignore */
-  }
-}
-
 /* last player name on this device, an external store so SSR renders "" and hydration stays clean */
 const nameListeners = new Set<() => void>();
 let memoryName = '';

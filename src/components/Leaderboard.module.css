@@ -191,44 +191,9 @@
 .foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   padding-right: 4px;
-}
-.reset {
-  padding: 4px 8px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 18px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.reset:hover:not(:disabled) {
-  color: var(--alert);
-}
-.reset:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.confirm {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-}
-.warn {
-  flex: 1;
-  font-size: 22px;
-  letter-spacing: 0.08em;
-  color: var(--alert);
-}
-.danger {
-  --btn-bg: var(--alert);
-  --btn-shadow: #8c2f2f;
 }
 @keyframes in {
   from {
