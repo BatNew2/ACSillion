@@ -1,7 +1,7 @@
 import type { Zone } from '../types';
 import { makePlaceholder, pixelate, type PixelSource } from '../pixelate';
-import { PAL, hash2 } from './color';
-import { clamp, easeOutCubic } from '../camera';
+import { hash2 } from './color';
+import { clamp } from '../camera';
 import { mAtCol, roadY, type View } from './view';
 import { PLACEHOLDER_SCENE, ZONE_LEN, zoneIndexAt } from '@/data/zones';
 
@@ -248,60 +248,4 @@ export function drawRoadBand(ctx: CanvasRenderingContext2D, v: View): void {
       ctx.fillRect(x, cy - half, 1, half * 2 + 8);
     }
   }
-}
-
-/** Captions and tags on the hi-res canvas, over a dark backing chip. */
-export function drawBackgroundUi(
-  ctx: CanvasRenderingContext2D,
-  bg: BgState,
-  assets: ZoneAsset[],
-  font: string,
-  now: number,
-  W: number,
-  top: number,
-): void {
-  if (!bg.shown) return;
-  const a = assets[bg.cur];
-  const since = Math.min(now - bg.transAt, now - bg.shownAt - INTRO_S * 0.4);
-  const k = easeOutCubic(clamp(since / 0.45, 0, 1));
-  if (k <= 0) return;
-  const compact = W < 560;
-  const GUT = compact ? 12 : 20;
-  // stay in the free space left of the centred prompt / result stage (about 640 wide)
-  const maxW = compact ? W - GUT * 2 - 56 : Math.max(180, (W - 660) / 2 - GUT - 20);
-  const slide = Math.round((1 - k) * -14);
-
-  const n = a.index + 1;
-  const tag = `0${n} · ${a.zone.label}`;
-  ctx.font = `14px ${font}`;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  const tw = Math.min(maxW, ctx.measureText(tag).width);
-  const ty = top;
-  ctx.globalAlpha = k;
-  ctx.fillStyle = 'rgba(11,13,20,0.78)';
-  ctx.fillRect(GUT + slide, ty, tw + 14, 22);
-  ctx.fillStyle = PAL.amber;
-  ctx.fillRect(GUT + slide, ty, 3, 22);
-  ctx.fillStyle = PAL.muted;
-  ctx.fillText(tag, GUT + slide + 10, ty + 12, maxW);
-
-  // two short lines (split at the comma) so the caption stays clear of the centred cards
-  const comma = a.zone.caption.indexOf(', ');
-  const lines = comma < 0 ? [a.zone.caption] : [a.zone.caption.slice(0, comma + 1), a.zone.caption.slice(comma + 2)];
-  let size = compact ? 18 : 22;
-  ctx.font = `${size}px ${font}`;
-  while (size > 14 && lines.some((l) => ctx.measureText(l).width > maxW - 20)) {
-    size -= 1;
-    ctx.font = `${size}px ${font}`;
-  }
-  lines.forEach((line, i) => {
-    const cw = Math.min(maxW, ctx.measureText(line).width);
-    const cy = ty + 28 + i * (size + 14);
-    ctx.fillStyle = 'rgba(11,13,20,0.78)';
-    ctx.fillRect(GUT + slide, cy, cw + 20, size + 14);
-    ctx.fillStyle = PAL.text;
-    ctx.fillText(line, GUT + slide + 10, cy + (size + 14) / 2 + 1, maxW);
-  });
-  ctx.globalAlpha = 1;
 }

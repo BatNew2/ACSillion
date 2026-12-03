@@ -1,6 +1,7 @@
 import type { Turn } from '@/game/types';
 import { TIERS } from '@/game/tiers';
 import IconButton from './IconButton';
+import MusicIcon from './MusicIcon';
 import PixelBitmap from './PixelBitmap';
 import styles from './Hud.module.css';
 
@@ -51,10 +52,12 @@ interface Props {
   turns: Turn[];
   soundOn: boolean;
   onToggleSound: () => void;
+  musicOn: boolean;
+  onToggleMusic: () => void;
   onHelp: () => void;
 }
 
-export default function Hud({ player, distanceM, score, pop, index, total, turns, soundOn, onToggleSound, onHelp }: Props) {
+export default function Hud({ player, distanceM, score, pop, index, total, turns, soundOn, onToggleSound, musicOn, onToggleMusic, onHelp }: Props) {
   const d = formatDistance(distanceM);
   const current = Math.min(index + 1, total);
   return (
@@ -105,6 +108,9 @@ export default function Hud({ player, distanceM, score, pop, index, total, turns
       <div className={styles.tools}>
         <IconButton label={soundOn ? 'Sound on, click to mute' : 'Sound off, click to enable'} pressed={soundOn} onClick={onToggleSound}>
           <PixelBitmap rows={soundOn ? SPEAKER_ON : SPEAKER_OFF} palette={{ '#': 'currentColor' }} cell="3px" />
+        </IconButton>
+        <IconButton label={musicOn ? 'Music on, click to mute' : 'Music off, click to enable'} pressed={musicOn} onClick={onToggleMusic}>
+          <MusicIcon on={musicOn} />
         </IconButton>
         <IconButton label="How to play" onClick={onHelp}>
           <PixelBitmap rows={HELP} palette={{ '#': 'currentColor' }} cell="3px" />

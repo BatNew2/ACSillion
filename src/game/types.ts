@@ -22,8 +22,6 @@ export interface Prompt {
 export interface Zone {
   id: number;
   file: string;
-  label: string;
-  caption: string;
   side: 'left' | 'right';
   startM: number;
   palette: [string, string, string, string];

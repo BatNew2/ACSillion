@@ -31,7 +31,6 @@ import {
   createAsset,
   createBgState,
   drawBackground,
-  drawBackgroundUi,
   drawRoadBand,
   resetAssets,
   setPhoto,
@@ -39,7 +38,7 @@ import {
   type ZoneAsset,
 } from '@/game/render/zones';
 import { morphText } from '@/lib/display';
-import { CAR_H, CAR_W, drawBeep, drawCar, drawSign } from '@/game/render/car';
+import { CAR_H, CAR_W, EXH_DY, drawBeep, drawCar, drawSign } from '@/game/render/car';
 import { clearFx, createFx, fxArrive, fxDrawArt, fxDrawUi, fxGhosts, fxShake, fxStart, fxUpdate, signPulse } from '@/game/render/effects';
 import { drawParticles, spawn, updateParticles, type Particle } from '@/game/render/particles';
 
@@ -78,6 +77,7 @@ interface Sim {
   camReady: boolean;
   angle: number;
   speed: number;
+  accel: number;
   drive: Drive | null;
   lastDriveId: number | null;
   arrivedId: number | null;
@@ -102,6 +102,7 @@ function createSim(): Sim {
     camReady: false,
     angle: 0,
     speed: 0,
+    accel: 0,
     drive: null,
     lastDriveId: null,
     arrivedId: null,
@@ -328,7 +329,7 @@ export default function World(props: WorldProps) {
             for (let i = 0; i < 6; i++) {
               spawn(s.particles, {
                 x: lastCarCol - 10 - (i % 3) * 2,
-                y: lastCarRow + 4 + (i % 2 ? 1 : -1) * (2 + (i % 3)),
+                y: lastCarRow + CAR_H / 2 - 3 + (i % 2 ? 1 : -1) * (1 + (i % 3)),
                 vx: -(4 + i),
                 vy: (i % 2 ? 1 : -1) * 2 - 2,
                 age: 0,
@@ -350,7 +351,9 @@ export default function World(props: WorldProps) {
         }
       }
       const inst = (s.carM - prevM) / dt;
+      const prevSpeed = s.speed;
       s.speed = damp(s.speed, inst, 14, dt);
+      s.accel = damp(s.accel, (s.speed - prevSpeed) / dt, 10, dt);
 
       // camera follows with a little weight behind the car
       const title = p.phase === 'title';
@@ -388,7 +391,7 @@ export default function World(props: WorldProps) {
       const moving = !!s.drive && !s.drive.stall && s.speed > 6;
 
       // the car rides the lower lane
-      const lane = Math.round(v.half * 0.42);
+      const lane = Math.max(0, v.half - 2 - CAR_H / 2);
       const carX = xOf(v, s.carM);
       const carRow = roadY(v, s.carM) + lane;
       lastCarCol = colOf(v, s.carM);
@@ -416,7 +419,7 @@ export default function World(props: WorldProps) {
           s.puffAcc = 0;
           spawn(s.particles, {
             x: lastCarCol - CAR_W / 2 - 1 + (Math.random() - 0.5) * 2,
-            y: carRow + 3 + (Math.random() - 0.5) * 2,
+            y: carRow + EXH_DY + (Math.random() - 0.5) * 2,
             vx: moving ? -k * s.speed * 0.12 - 4 : -3 - Math.random() * 3,
             vy: -2 - Math.random() * 2,
             age: 0,
@@ -467,13 +470,13 @@ export default function World(props: WorldProps) {
       if (!reduced) {
         fxGhosts(s.fx, now, (gc, gr, a) => {
           actx.globalAlpha = a;
-          drawCar(actx, { x: gc - v.camCol, y: gr, angle: s.angle, brake: false, lights: 0, spin: 0 });
+          drawCar(actx, { x: gc - v.camCol, y: gr, angle: s.angle, brake: false, lights: 0, spin: 0, glow: 0 });
           actx.globalAlpha = 1;
         });
       }
       fxDrawArt(actx, v, s.fx, now, font, reduced);
       const wob = !reduced && now - s.fx.wobbleAt < 0.6 ? Math.sin(now * 38) * 0.05 * (1 - (now - s.fx.wobbleAt) / 0.6) : 0;
-      drawCar(actx, { x: carX, y: carY, angle: s.angle + wob, brake, lights, jx, spin: Math.floor(lastCarCol * 1.1) });
+      drawCar(actx, { x: carX, y: carY, angle: s.angle + wob, pitch: reduced ? 0 : clamp(s.accel / 900, -1, 1), brake, lights, jx, spin: Math.floor(lastCarCol * 1.1) });
       drawLampPosts(actx, v);
 
       /* ---- draw ui (hi-res) ---- */
@@ -481,7 +484,6 @@ export default function World(props: WorldProps) {
       uctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       uctx.clearRect(0, 0, W, H);
       uctx.imageSmoothingEnabled = false;
-      drawBackgroundUi(uctx, bg, assets, font, now, W, W < 560 ? 190 : 170);
       drawMarkerLabels(uctx, v, font, s.carM);
 
       if (p.sign) {
@@ -496,7 +498,7 @@ export default function World(props: WorldProps) {
           pulse: reduced ? 0 : signPulse(p.driveTier ?? null, now - s.signAt),
         });
       }
-      if (!reduced || now - s.beepAt < 1.1) drawBeep(uctx, font, carCss.x, carCss.y, now - s.beepAt);
+      if (!reduced || now - s.beepAt < 1.1) drawBeep(uctx, font, carCss.x, carCss.y, now - s.beepAt, px);
 
       if (!title) {
         drawRuler(uctx, { left: 24, right: W - 24, y: W < 560 ? 150 : 124 }, font, s.carM);

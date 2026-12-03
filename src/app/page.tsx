@@ -18,7 +18,7 @@ import { classify } from '@/lib/classify';
 import { shownAnswer } from '@/lib/display';
 import { hashString, jakartaDateKey, pickDrive } from '@/lib/daily';
 import { cleanName, makeEntry, nameKey, rankBoard, type BoardEntry } from '@/lib/leaderboard';
-import { addBoardEntry, loadBoard, saveName, setSoundPref } from '@/lib/storage';
+import { addBoardEntry, loadBoard, saveName, setMusicPref, setSoundPref } from '@/lib/storage';
 import {
   playEngine,
   playGo,
@@ -31,6 +31,8 @@ import {
 } from '@/lib/sound';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSoundPref } from '@/hooks/useSoundPref';
+import { useMusicPref } from '@/hooks/useMusicPref';
+import { setMusicEnabled, setMusicMode, stopMusic } from '@/lib/music';
 import { useStoredName } from '@/hooks/useStoredName';
 import styles from './game.module.css';
 
@@ -66,6 +68,9 @@ export default function Page() {
   const [view, setView] = useState<TurnView>({ reason: 'ok', flavor: '' });
 
   const soundOn = useSoundPref();
+  const musicOn = useMusicPref();
+  /* browsers block autoplay: the music only starts after the first click or keypress */
+  const [armed, setArmed] = useState(false);
   const reduced = useReducedMotion();
   const remembered = useStoredName();
   const nameText = draft ?? remembered;
@@ -81,6 +86,22 @@ export default function Page() {
   useEffect(() => {
     setSoundEnabled(soundOn);
   }, [soundOn]);
+  useEffect(() => {
+    const go = () => {
+      unlockAudio();
+      setArmed(true);
+    };
+    window.addEventListener('pointerdown', go, { once: true });
+    window.addEventListener('keydown', go, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', go);
+      window.removeEventListener('keydown', go);
+    };
+  }, []);
+  useEffect(() => {
+    setMusicEnabled(armed && musicOn);
+  }, [armed, musicOn]);
+  useEffect(() => () => stopMusic(), []);
 
   /* intro card -> countdown */
   useEffect(() => {
@@ -212,6 +233,11 @@ export default function Page() {
     if (next) window.setTimeout(playTick, 60);
   };
 
+  const toggleMusic = () => {
+    unlockAudio();
+    setMusicPref(!musicOn);
+  };
+
   const toTitle = () => {
     setTargetM(0);
     setLiveM(0);
@@ -229,6 +255,9 @@ export default function Page() {
   };
 
   const { phase } = state;
+  useEffect(() => {
+    setMusicMode(phase === 'title' ? 'title' : 'full');
+  }, [phase]);
   const turn = state.turns[state.turns.length - 1];
   const prompt = state.prompts[state.index];
   const inRound = phase !== 'title' && phase !== 'finish';
@@ -276,6 +305,8 @@ export default function Page() {
             turns={phase === 'driving' ? state.turns.slice(0, -1) : state.turns}
             soundOn={soundOn}
             onToggleSound={toggleSound}
+            musicOn={musicOn}
+            onToggleMusic={toggleMusic}
             onHelp={() => setHelpOpen(true)}
           />
           <div className={styles.stage}>
@@ -323,6 +354,8 @@ export default function Page() {
           onName={setDraft}
           onStart={startGame}
           onBoard={openBoard}
+          musicOn={musicOn}
+          onToggleMusic={toggleMusic}
           onHelp={() => setHelpOpen(true)}
         />
       )}

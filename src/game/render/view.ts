@@ -33,7 +33,7 @@ export interface RoadLayout {
 
 /** Road band along the bottom, about a fifth of the viewport height. */
 export function roadLayout(lh: number): RoadLayout {
-  const half = Math.min(20, Math.max(12, Math.round(lh * 0.072)));
+  const half = Math.min(26, Math.max(15, Math.round(lh * 0.1)));
   const amp = Math.max(3, Math.round(half * 0.35));
   return { half, amp, cy: lh - half - amp - 3 };
 }

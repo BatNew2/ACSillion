@@ -69,10 +69,10 @@
 }
 .cone {
   position: absolute;
-  bottom: calc(var(--car-b) + 3 * var(--px));
-  left: calc(var(--car-x) + 26 * var(--px));
-  width: calc(var(--px) * 26);
-  height: calc(var(--px) * 8);
+  bottom: calc(var(--car-b) + 7 * var(--px));
+  left: calc(var(--car-x) + 46 * var(--px));
+  width: calc(var(--px) * 30);
+  height: calc(var(--px) * 10);
   clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%);
   background: linear-gradient(
     to right,
@@ -248,4 +248,10 @@
 }
 .start:active:not(:disabled) {
   animation: none;
+}
+
+.aux {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }

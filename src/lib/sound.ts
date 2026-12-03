@@ -4,6 +4,17 @@ import type { TierKey } from '@/game/types';
 
 let ctx: AudioContext | null = null;
 let enabled = false;
+let duckHandler: (() => void) | null = null;
+
+/** The shared AudioContext (null until unlockAudio has run on a gesture); the music uses it too. */
+export function getAudioContext(): AudioContext | null {
+  return ctx;
+}
+
+/** The music registers here so tier sounds can dip it. */
+export function setDuckHandler(h: () => void): void {
+  duckHandler = h;
+}
 
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -93,6 +104,7 @@ const TIER_NOTES: Record<TierKey, number[]> = {
 /** Tier-scaled reward: a single blip for basic up to a fanfare for a legend answer. */
 export function playTier(tier: TierKey): void {
   const notes = TIER_NOTES[tier];
+  if (enabled) duckHandler?.();
   const blips: Blip[] = notes.map((freq, i) => ({
     freq,
     at: tier === 'legend' ? (i < 4 ? i * 0.08 : 0.32 + (i - 4) * 0.14) : i * 0.09,

@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef } from 'react';
 import Image from 'next/image';
 import { MAX_NAME, cleanName } from '@/lib/leaderboard';
+import IconButton from './IconButton';
+import MusicIcon from './MusicIcon';
 import TitleScene from './TitleScene';
 import styles from './TitleScreen.module.css';
 
@@ -14,10 +16,12 @@ interface Props {
   onName: (name: string) => void;
   onStart: (name: string) => void;
   onBoard: () => void;
+  musicOn: boolean;
+  onToggleMusic: () => void;
   onHelp: () => void;
 }
 
-export default function TitleScreen({ name, remembered, onName, onStart, onBoard, onHelp }: Props) {
+export default function TitleScreen({ name, remembered, onName, onStart, onBoard, musicOn, onToggleMusic, onHelp }: Props) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const ready = cleanName(name) !== '';
@@ -92,9 +96,14 @@ export default function TitleScreen({ name, remembered, onName, onStart, onBoard
               <button type="button" className="btn ghost sm" onClick={onBoard}>
                 Leaderboard
               </button>
-              <button type="button" className={styles.how} onClick={onHelp}>
-                How to play
-              </button>
+              <span className={styles.aux}>
+                <IconButton label={musicOn ? 'Music on, click to mute' : 'Music off, click to enable'} pressed={musicOn} onClick={onToggleMusic}>
+                  <MusicIcon on={musicOn} />
+                </IconButton>
+                <button type="button" className={styles.how} onClick={onHelp}>
+                  How to play
+                </button>
+              </span>
             </div>
           </form>
         </div>

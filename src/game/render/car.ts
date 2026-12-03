@@ -1,19 +1,57 @@
 import { PAL } from './color';
 import { easeOutBack, clamp } from '../camera';
 
-/* ---------- sprite: 26x14, side view, nose pointing right ---------- */
+/* ---------- sprite: 46x22, low sports coupe, side view, nose pointing right ---------- */
 
-export const CAR_W = 26;
-export const CAR_H = 14;
+export const CAR_W = 46;
+export const CAR_H = 22;
+/** exhaust / tail-pipe offset below the sprite centre (logical px) */
+export const EXH_DY = 4;
 
-/** wheel centres (sprite px) and the ring of pixels a spoke travels around */
-const WHEELS = [5, 20] as const;
-const WHEEL_Y = 11;
-const RING: [number, number][] = [
-  [0, -2], [1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1],
-];
+/** wheel centres (sprite px) */
+const WHEELS = [10, 35] as const;
+const WHEEL_Y = 16;
+
+/** half-widths of a filled disc, indexed by |dy| */
+const discSpan = (r: number): number[] => Array.from({ length: r + 1 }, (_, dy) => Math.floor(Math.sqrt(r * r + 1 - dy * dy)));
+const TYRE = discSpan(5);
+const RIM = discSpan(3);
+const HUB = discSpan(2);
+
+function disc(g: CanvasRenderingContext2D, cx: number, cy: number, span: number[], col: string): void {
+  g.fillStyle = col;
+  for (let dy = -(span.length - 1); dy < span.length; dy++) {
+    const hw = span[Math.abs(dy)];
+    g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+  }
+}
+
+/** big alloy wheel: tyre, silver rim, dark well with five spokes that turn with `spin` */
+function paintWheel(g: CanvasRenderingContext2D, cx: number, cy: number, spin: number): void {
+  disc(g, cx, cy, TYRE, '#0E0F14');
+  disc(g, cx, cy, RIM, '#F0C020');
+  disc(g, cx, cy, HUB, '#2A2D3A');
+  g.fillStyle = '#FFE680';
+  const a0 = spin * 0.5;
+  for (let k = 0; k < 5; k++) {
+    const a = a0 + (k * Math.PI * 2) / 5;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    g.fillRect(cx + Math.round(c), cy + Math.round(sn), 1, 1);
+    g.fillRect(cx + Math.round(c * 2), cy + Math.round(sn * 2), 1, 1);
+  }
+  g.fillStyle = '#D01830';
+  g.fillRect(cx, cy, 1, 1);
+}
 
 let sprite: HTMLCanvasElement | null = null;
+
+/* silhouette rows: [y, x0, x1] (inclusive) */
+const SIL: [number, number, number][] = [
+  [3, 18, 27], [4, 16, 29], [5, 14, 31], [6, 12, 33], [7, 10, 35], [8, 8, 38], [9, 5, 41],
+  [10, 2, 44], [11, 1, 45], [12, 1, 45], [13, 1, 45], [14, 1, 45], [15, 1, 45], [16, 1, 45], [17, 2, 44],
+];
+const GLASS_ROWS: [number, number, number][] = [[4, 19, 27], [5, 17, 29], [6, 15, 31], [7, 13, 33], [8, 11, 35]];
 
 function buildSprite(): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -25,44 +63,74 @@ function buildSprite(): HTMLCanvasElement {
     g.fillStyle = col;
     g.fillRect(x, y, w, h);
   };
-  const OUT = '#3A0E15';
-  const RED = '#D93F43';
-  const HI = '#F4685E';
-  const LO = '#A02A35';
-  const GLASS = '#2A3A58';
-  // silhouette (outline colour), stepped cabin on a long body
-  r(9, 0, 7, 1, OUT);
-  r(8, 1, 9, 1, OUT);
-  r(7, 2, 11, 1, OUT);
-  r(6, 3, 14, 2, OUT);
-  r(1, 5, 24, 7, OUT);
-  // cabin fill
-  r(9, 1, 7, 1, RED);
-  r(8, 2, 9, 1, RED);
-  r(7, 3, 12, 1, RED);
-  // body fill + shading
-  r(2, 6, 22, 5, RED);
-  r(2, 6, 22, 1, HI);
-  r(2, 10, 22, 1, LO);
-  // windows: rear, pillar, front
-  r(8, 2, 3, 3, GLASS);
-  r(9, 2, 1, 1, '#4B6A94');
-  r(12, 2, 5, 3, GLASS);
-  r(12, 2, 2, 1, '#7FB7D8');
-  r(17, 3, 2, 2, GLASS);
-  // door seam and handle
-  r(12, 6, 1, 4, LO);
-  r(14, 7, 2, 1, HI);
+  /* ACS crest livery, sampled from public/acs-crest.png: royal blue, red, gold */
+  const OUT = '#04142E';
+  const RED = '#0C4590'; // body blue
+  const HI = '#2F82DA';
+  const LO = '#073066';
+  const DK = '#041E42';
+  const STRIPE = '#D01830';
+  const GOLD = '#F0C020';
+  const GLASS = '#1F2D48';
+  // outline, then body fill
+  for (const [y, x0, x1] of SIL) r(x0, y, x1 - x0 + 1, 1, OUT);
+  for (const [y, x0, x1] of SIL) if (y > 3 && y < 17) r(x0 + 1, y, x1 - x0 - 1, 1, RED);
+  // shading: rim light along the hood and roof, glossy band, dark lower flank
+  r(21, 4, 6, 1, HI);
+  r(6, 10, 18, 1, HI);
+  r(24, 10, 20, 1, STRIPE);
+  r(8, 11, 30, 1, '#6FB0F0');
+  r(40, 11, 3, 1, HI);
+  r(2, 15, 43, 1, LO);
+  r(3, 16, 41, 1, DK);
+  // two-tone racing stripe along the flank
+  r(2, 13, 43, 1, STRIPE);
+  r(2, 14, 43, 1, GOLD);
+  // gold door emblem
+  r(16, 10, 3, 3, GOLD);
+  r(17, 11, 1, 1, STRIPE);
+  // tinted glass with a B pillar, plus glints
+  for (const [y, x0, x1] of GLASS_ROWS) r(x0, y, x1 - x0 + 1, 1, GLASS);
+  r(22, 4, 2, 5, RED);
+  r(22, 4, 2, 1, HI);
+  r(27, 5, 1, 1, '#9BE3FF');
+  r(26, 6, 1, 1, '#7FD0F0');
+  r(25, 7, 1, 1, '#5BA8D8');
+  r(19, 5, 1, 1, '#4B6A94');
+  // door seam, handle, side mirror
+  r(22, 9, 1, 6, LO);
+  r(26, 11, 3, 1, '#C9CCD6');
+  r(34, 8, 2, 1, DK);
   // wheel arches
-  r(2, 9, 7, 3, '#14161C');
-  r(17, 9, 7, 3, '#14161C');
-  // lamps and bumpers
-  r(24, 6, 2, 2, '#FFEFB8');
-  r(25, 6, 1, 1, '#FFFFFF');
-  r(24, 9, 2, 2, '#C9CCD6');
-  r(0, 6, 2, 2, '#FF4D4D');
-  r(0, 9, 2, 2, '#8A90A2');
+  for (const wx of WHEELS) {
+    r(wx - 3, 11, 7, 1, '#12141A');
+    r(wx - 4, 12, 9, 1, '#12141A');
+    r(wx - 5, 13, 11, 4, '#12141A');
+  }
+  // rear wing on posts
+  r(2, 6, 2, 4, '#1B1D26');
+  r(0, 4, 9, 2, '#1B1D26');
+  r(1, 4, 7, 1, GOLD);
+  r(0, 4, 1, 2, STRIPE);
+  // tail light strip, tail pipe
+  r(1, 11, 3, 2, '#FF2A2A');
+  r(1, 11, 1, 1, '#FFB0B0');
+  r(0, 15, 2, 1, '#8A90A2');
+  // angled headlight, intake, splitter
+  r(40, 11, 5, 1, '#FFEFB8');
+  r(42, 12, 3, 1, '#FFEFB8');
+  r(44, 11, 1, 1, '#FFFFFF');
+  r(42, 14, 3, 2, '#1B1D26');
+  r(39, 17, 6, 1, '#1B1D26');
   return c;
+}
+
+/** Static sprite with wheels, for the title scene's parked car. */
+export function paintCarSprite(g: CanvasRenderingContext2D): void {
+  if (!sprite) sprite = buildSprite();
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sprite, 0, 0);
+  for (const wx of WHEELS) paintWheel(g, wx, WHEEL_Y, 0);
 }
 
 export interface CarDraw {
@@ -78,73 +146,74 @@ export interface CarDraw {
   jx?: number;
   /** wheel phase, any integer; advances as the car travels */
   spin: number;
+  /** -1..1: positive = accelerating (rear squats, nose lifts), negative = braking (nose dips) */
+  pitch?: number;
+  /** 0..1 strength of the underglow; defaults to 1 */
+  glow?: number;
 }
 
 export function drawCar(ctx: CanvasRenderingContext2D, c: CarDraw): void {
   if (!sprite) sprite = buildSprite();
   const x = Math.round(c.x + (c.jx ?? 0));
   const y = Math.round(c.y);
+  const pitch = c.pitch ?? 0;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(c.angle);
+  ctx.rotate(c.angle - pitch * 0.05);
 
-  // headlamp cone: three stepped tiers pointing right
+  // underglow on the road
+  const glow = c.glow ?? 1;
+  if (glow > 0.02) {
+    ctx.fillStyle = '#F0C020';
+    ctx.globalAlpha = 0.14 * glow;
+    ctx.fillRect(-CAR_W / 2 - 1, CAR_H / 2 - 2, CAR_W + 2, 5);
+    ctx.globalAlpha = 0.3 * glow;
+    ctx.fillRect(-CAR_W / 2 + 5, CAR_H / 2 - 1, CAR_W - 10, 3);
+    ctx.globalAlpha = 1;
+  }
+
+  // headlamp cone: stepped tiers pointing right and slightly down
   if (c.lights > 0.02) {
     const tiers: [number, number, number][] = [
-      [0.2, 3, 9],
-      [0.12, 4, 12],
-      [0.07, 5, 15],
+      [0.2, 4, 12],
+      [0.12, 5, 16],
+      [0.07, 6, 20],
     ];
     let xx = CAR_W / 2;
+    let drift = 0;
     ctx.fillStyle = '#FFE9A8';
     for (const [a, hh, len] of tiers) {
       ctx.globalAlpha = a * c.lights;
       for (let i = 0; i < len; i++) {
         const h = Math.round(hh * 0.8 + (i / len) * (hh * 0.5));
-        ctx.fillRect(xx + i, -CAR_H / 2 + 7 - h, 1, h * 2);
+        ctx.fillRect(xx + i, -CAR_H / 2 + 11 - h + Math.round((drift + i) * 0.15), 1, h * 2);
       }
       xx += len;
+      drift += len;
     }
     ctx.globalAlpha = 1;
   }
 
   // contact shadow (hard-edged, offset)
   ctx.fillStyle = 'rgba(4,6,10,0.38)';
-  ctx.fillRect(-CAR_W / 2 + 1, CAR_H / 2 - 1, CAR_W - 1, 2);
+  ctx.fillRect(-CAR_W / 2 + 2, CAR_H / 2 - 1, CAR_W - 3, 2);
 
   ctx.drawImage(sprite, -CAR_W / 2, -CAR_H / 2);
 
-  // wheels: dark tyre, light hub, one spoke pair that turns with the road
-  for (const wx of WHEELS) {
-    const cx = -CAR_W / 2 + wx;
-    const cy = -CAR_H / 2 + WHEEL_Y;
-    ctx.fillStyle = '#101116';
-    ctx.fillRect(cx - 3, cy - 2, 7, 5);
-    ctx.fillRect(cx - 2, cy - 3, 5, 7);
-    ctx.fillStyle = '#262833';
-    ctx.fillRect(cx - 2, cy - 2, 5, 5);
-    ctx.fillStyle = '#9AA0B0';
-    ctx.fillRect(cx, cy, 1, 1);
-    const i = ((c.spin % 8) + 8) % 8;
-    const [ax, ay] = RING[i];
-    const [bx, by] = RING[(i + 4) % 8];
-    ctx.fillStyle = '#C9CCD6';
-    ctx.fillRect(cx + ax, cy + ay, 1, 1);
-    ctx.fillRect(cx + bx, cy + by, 1, 1);
-  }
+  for (const wx of WHEELS) paintWheel(ctx, -CAR_W / 2 + wx, -CAR_H / 2 + WHEEL_Y, c.spin);
 
   if (c.brake) {
     ctx.fillStyle = '#FF2A2A';
-    ctx.fillRect(-CAR_W / 2, -CAR_H / 2 + 6, 2, 3);
+    ctx.fillRect(-CAR_W / 2, -CAR_H / 2 + 11, 3, 3);
     ctx.fillStyle = 'rgba(255,60,60,0.35)';
-    ctx.fillRect(-CAR_W / 2 - 3, -CAR_H / 2 + 5, 3, 5);
+    ctx.fillRect(-CAR_W / 2 - 4, -CAR_H / 2 + 10, 4, 5);
   }
   ctx.restore();
 }
 
 /* ---------- hi-res overlays: beep bubble and answer sign ---------- */
 
-export function drawBeep(ctx: CanvasRenderingContext2D, font: string, cx: number, cy: number, age: number): void {
+export function drawBeep(ctx: CanvasRenderingContext2D, font: string, cx: number, cy: number, age: number, px = 4): void {
   const life = 1.1;
   if (age > life) return;
   const pop = clamp(age / 0.14, 0, 1);
@@ -155,7 +224,7 @@ export function drawBeep(ctx: CanvasRenderingContext2D, font: string, cx: number
   const lift = Math.round(8 * pop);
   ctx.save();
   ctx.globalAlpha = 1 - out;
-  ctx.translate(Math.round(cx), Math.round(cy - 58 - lift));
+  ctx.translate(Math.round(cx), Math.round(cy - (CAR_H / 2) * px - 30 - lift));
   ctx.scale(s, s);
   // hard offset shadow, then body
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -209,7 +278,7 @@ export function drawSign(ctx: CanvasRenderingContext2D, font: string, s: SignDra
   const h = size + 22;
   // card floats above the car with an arrow pointing down at it
   const ax = clamp(s.cx, w / 2 + 16, s.vw - w / 2 - 16);
-  const ay = s.cy - 7 * s.px - 14;
+  const ay = s.cy - (CAR_H / 2) * s.px - 14;
   ctx.save();
   ctx.translate(Math.round(ax), Math.round(ay));
   const sc = pop * (1 + (s.pulse ?? 0));

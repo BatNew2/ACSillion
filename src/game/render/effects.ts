@@ -2,7 +2,7 @@ import type { TierKey } from '@/game/types';
 import { TIERS } from '@/game/tiers';
 import { clamp } from '@/game/camera';
 import type { View } from './view';
-import { CAR_H, CAR_W } from './car';
+import { CAR_H, CAR_W, EXH_DY } from './car';
 
 /* Tier reward effects. Everything lives in one fixed pool of struct-of-arrays particles, so nothing is
    allocated per frame. Particles are logical (art canvas) pixels; `world` ones scroll with the camera. */
@@ -195,14 +195,14 @@ export function fxStart(fx: Fx, tier: TierKey, now: number, reduced: boolean, ca
   const ex = car.col - CAR_W / 2 - 1;
   if (tier === 'miss') {
     fx.wobbleAt = now;
-    for (let i = 0; i < 7; i++) emit(fx, true, ex + spread(1), car.row + 2 + spread(1), -3 - rnd() * 5, -3 - rnd() * 3, 0.9, 3, '#8A90A2', -2);
+    for (let i = 0; i < 7; i++) emit(fx, true, ex + spread(1), car.row + EXH_DY + spread(1), -3 - rnd() * 5, -3 - rnd() * 3, 0.9, 3, '#8A90A2', -2);
     return;
   }
   if (tier === 'basic' || tier === 'obvious') {
-    for (let i = 0; i < 6; i++) emit(fx, true, ex + 2 + spread(2), car.row + 5 + spread(1), -4 - rnd() * 6, -2 - rnd() * 2, 0.7, 3, '#D9C9A6', -1);
+    for (let i = 0; i < 6; i++) emit(fx, true, ex + 2 + spread(2), car.row + EXH_DY + 3 + spread(1), -4 - rnd() * 6, -2 - rnd() * 2, 0.7, 3, '#D9C9A6', -1);
   }
   if (tier === 'obvious') {
-    for (let i = 0; i < 8; i++) emit(fx, true, ex, car.row + 2, -12 - rnd() * 14, -8 - rnd() * 10, 0.45, 1, i % 2 ? '#F08A4B' : '#FFD36B', 40);
+    for (let i = 0; i < 8; i++) emit(fx, true, ex, car.row + EXH_DY, -12 - rnd() * 14, -8 - rnd() * 10, 0.45, 1, i % 2 ? '#F08A4B' : '#FFD36B', 40);
   }
   if (tier === 'rare') {
     fx.flashAt = now;
@@ -229,7 +229,7 @@ export function fxArrive(fx: Fx, tier: TierKey, now: number, reduced: boolean, c
     const c = tier === 'legend' ? RAINBOW[i % RAINBOW.length] : i % 3 === 0 ? '#FFFFFF' : color;
     const a = -Math.PI / 2 + spread(tier === 'legend' ? 1.3 : 1);
     const sp = 18 + rnd() * (tier === 'common' ? 14 : 26);
-    emit(fx, false, sx + spread(4), car.row - 4, Math.cos(a) * sp, Math.sin(a) * sp, 0.9 + rnd() * 0.5, 2, c, 42);
+    emit(fx, false, sx + spread(4), car.row - 8, Math.cos(a) * sp, Math.sin(a) * sp, 0.9 + rnd() * 0.5, 2, c, 42);
   }
   if (tier === 'rare' || tier === 'deepcut' || tier === 'legend') {
     fx.shakeAt = now;
@@ -263,7 +263,7 @@ export function fxUpdate(fx: Fx, dt: number, now: number, v: View, car: CarPos, 
       const n = Math.min(60, Math.floor(fx.acc));
       fx.acc -= Math.floor(fx.acc);
       const life = clamp((cfg.len * CAR_W) / Math.max(30, v.k * speed), 0.12, 1.5);
-      const row = car.row + 2;
+      const row = car.row + EXH_DY;
       for (let j = 0; j < n; j++) {
         const x = ex - rnd() * moved;
         const off = (rnd() + rnd() - 1) * cfg.h;
