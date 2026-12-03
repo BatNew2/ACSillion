@@ -1,0 +1,251 @@
+.title {
+  --px: 3px;
+  --road-top: 79%;
+  --car-b: calc(2% + var(--px) * 4);
+  --car-x: 13%;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: var(--night);
+}
+@media (min-width: 640px) {
+  .title {
+    --px: 4px;
+  }
+}
+@media (min-width: 1200px) and (min-height: 760px) {
+  .title {
+    --px: 6px;
+  }
+}
+
+/* ---------- scene ---------- */
+.scene {
+  position: absolute;
+  inset: 0;
+}
+/* the pixelated school photo, drawn at whole screen pixels per photo pixel */
+.photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+.photo[data-ready='true'] {
+  opacity: 1;
+  animation: develop 600ms steps(4, end) both;
+}
+/* stepped (not smooth) darkening: lifts the wordmark at the top and the road and form at the bottom */
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(11, 13, 20, 0.62) 0 8%, rgba(11, 13, 20, 0.5) 8% 16%, rgba(11, 13, 20, 0.36) 16% 24%,
+      rgba(11, 13, 20, 0.2) 24% 32%, rgba(11, 13, 20, 0.08) 32% 40%, transparent 40% 52%,
+      rgba(11, 13, 20, 0.14) 52% 62%, rgba(11, 13, 20, 0.3) 62% 72%, rgba(11, 13, 20, 0.5) 72% 100%
+    );
+}
+/* the road runs left to right along the bottom; the car is parked at its start */
+.road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--road-top);
+  bottom: 2%;
+  background:
+    linear-gradient(#14161c, #14161c) center / 100% calc(100% - var(--px) * 4) no-repeat,
+    repeating-linear-gradient(to right, #c9443c 0 calc(var(--px) * 4), #edeae3 calc(var(--px) * 4) calc(var(--px) * 8));
+  box-shadow: 0 calc(var(--px) * -1) 0 rgba(11, 13, 20, 0.6), 0 calc(var(--px) * 2) 0 rgba(11, 13, 20, 0.6);
+}
+.dash {
+  position: absolute;
+  inset: calc(50% - var(--px) / 2) 0;
+  background: repeating-linear-gradient(to right, #edeae3 0 calc(var(--px) * 4), transparent calc(var(--px) * 4) calc(var(--px) * 8));
+  opacity: 0.8;
+}
+.cone {
+  position: absolute;
+  bottom: calc(var(--car-b) + 3 * var(--px));
+  left: calc(var(--car-x) + 26 * var(--px));
+  width: calc(var(--px) * 26);
+  height: calc(var(--px) * 8);
+  clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%);
+  background: linear-gradient(
+    to right,
+    rgba(255, 224, 140, 0.34) 0 25%, rgba(255, 224, 140, 0.22) 25% 50%,
+    rgba(255, 224, 140, 0.12) 50% 75%, rgba(255, 224, 140, 0.05) 75% 100%
+  );
+  animation: flicker 2.4s steps(1) infinite;
+}
+.car {
+  position: absolute;
+  bottom: var(--car-b);
+  left: var(--car-x);
+  animation: idle 1.6s steps(1) infinite;
+}
+
+/* ---------- content ---------- */
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  height: 100%;
+  padding: max(24px, env(safe-area-inset-top)) var(--gutter) max(24vh, 24px);
+}
+.top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.crest {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55));
+}
+.mark {
+  font-size: clamp(64px, 18vw, 144px);
+  line-height: 0.8;
+  letter-spacing: 0.08em;
+  margin-right: -0.08em;
+  color: var(--text);
+  text-shadow: 3px 3px 0 var(--amber), 6px 6px 0 var(--dusk-2), 9px 9px 0 rgba(11, 13, 20, 0.55);
+  animation: drop 700ms var(--ease-out) both;
+}
+.sub {
+  margin-top: 12px;
+  padding: 4px 8px 6px 16px;
+  background: rgba(11, 13, 20, 0.62);
+  font-size: clamp(16px, 3.4vw, 22px);
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+  color: var(--text);
+  text-shadow: 2px 2px 0 rgba(42, 45, 79, 0.9);
+}
+.deckFrame {
+  width: min(100%, 640px);
+}
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 20px 16px;
+  background: rgba(16, 18, 26, 0.9);
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-right: 4px;
+}
+.field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.input {
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 44px 8px 12px;
+  border: 2px solid var(--hairline-strong);
+  border-radius: 0;
+  background: var(--night);
+  color: var(--text);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.6);
+  caret-color: var(--amber);
+  text-transform: none;
+}
+.input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  text-transform: uppercase;
+}
+.input:focus {
+  border-color: var(--amber);
+}
+.clear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+}
+.clear:hover {
+  color: var(--amber);
+}
+.start {
+  flex: none;
+  white-space: nowrap;
+  min-height: 56px;
+  font-size: 26px;
+}
+.start:not(:disabled) {
+  animation: glow 2.4s var(--ease-io) infinite alternate;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-top: 4px;
+}
+.how {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 20px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+.how:hover {
+  color: var(--amber);
+}
+
+@keyframes develop {
+  from { opacity: 0; }
+}
+@keyframes idle {
+  50% { transform: translateY(var(--px)); }
+}
+@keyframes flicker {
+  70% { opacity: 0.8; }
+}
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-16px); }
+}
+@keyframes glow {
+  to {
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 255, 255, 0.4),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.22),
+      4px 4px 0 0 var(--amber-deep),
+      4px 4px 0 2px var(--night),
+      0 0 44px rgba(255, 181, 71, 0.5);
+  }
+}
+.start:active:not(:disabled) {
+  animation: none;
+}

@@ -1,0 +1,186 @@
+.hud {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-areas: 'dist pips score tools';
+  align-items: start;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) var(--gutter) 0;
+  pointer-events: none;
+}
+.hud > * {
+  pointer-events: auto;
+}
+.dist {
+  grid-area: dist;
+  min-width: 112px;
+}
+.score {
+  grid-area: score;
+  min-width: 88px;
+}
+.pips {
+  grid-area: pips;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.tools {
+  grid-area: tools;
+  display: flex;
+  gap: 8px;
+}
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.unit {
+  font-size: 22px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+.scorePanel {
+  text-align: right;
+}
+.scorePanel .value {
+  justify-content: flex-end;
+  color: var(--amber);
+}
+.pipFrame {
+  pointer-events: auto;
+}
+.pipPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.squares {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sq {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(237, 234, 227, 0.22);
+  background: transparent;
+}
+.done {
+  border-width: 2px;
+}
+.now {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--night), 0 0 0 4px rgba(237, 234, 227, 0.4);
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  50% {
+    border-color: var(--amber);
+  }
+}
+
+/* the current driver, a quiet tag under the progress panel */
+.player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 2px 8px 3px;
+  background: rgba(11, 13, 20, 0.72);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.player::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--amber);
+}
+.playerName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* phones: panels + buttons share the top row, progress sits on its own row below, clear of the right-hand ruler */
+@media (max-width: 639px) {
+  .hud {
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas:
+      'dist . score tools'
+      'pips pips pips pips';
+    gap: 8px;
+  }
+  .dist {
+    min-width: 92px;
+  }
+  .score {
+    min-width: 72px;
+  }
+  .value {
+    font-size: 32px;
+  }
+  .tools {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pips {
+    align-items: flex-start;
+  }
+  .pipPanel {
+    flex-direction: row;
+    gap: 12px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-width: 479px) {
+  .pipPanel :global(.label) {
+    font-size: 14px;
+    letter-spacing: 0.14em;
+  }
+  .pipPanel {
+    gap: 10px;
+    padding: 6px 10px;
+  }
+  .squares {
+    gap: 3px;
+  }
+  .sq {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* score number pops when a rare answer lands */
+.pop {
+  display: inline-block;
+  transform-origin: 50% 70%;
+  animation: scorePop 650ms var(--ease-out, ease-out) both;
+}
+@keyframes scorePop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.7); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop { animation: none; }
+}

@@ -1,0 +1,32 @@
+.btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--hairline-strong);
+  border-radius: 0;
+  background: rgba(16, 18, 26, 0.82);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out), background 120ms linear;
+}
+.btn:hover {
+  background: rgba(40, 44, 62, 0.92);
+  border-color: var(--amber);
+}
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+.btn[aria-pressed='true'] {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+@media (min-width: 640px) {
+  .btn {
+    width: 40px;
+    height: 40px;
+  }
+}

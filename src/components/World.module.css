@@ -1,0 +1,81 @@
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--deep-night, #0b0d14);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.ui {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* faint 4px scanlines */
+.scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.1) 0,
+    rgba(0, 0, 0, 0.1) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  mix-blend-mode: multiply;
+}
+
+/* edge darkening so the HUD always has calm ground behind it */
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(11, 13, 20, 0.5) 0, rgba(11, 13, 20, 0.18) 90px, transparent 170px),
+    linear-gradient(to top, rgba(11, 13, 20, 0.55) 0, rgba(11, 13, 20, 0.2) 120px, transparent 220px),
+    radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(11, 13, 20, 0.5) 100%);
+}
+
+.grain {
+  position: absolute;
+  inset: -64px;
+  pointer-events: none;
+  opacity: 0.07;
+  background-size: 96px 96px;
+  image-rendering: pixelated;
+  animation: grain 0.8s steps(5) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-24px, 16px); }
+  40% { transform: translate(18px, -32px); }
+  60% { transform: translate(-40px, -8px); }
+  80% { transform: translate(32px, 24px); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain {
+    animation: none;
+  }
+}
+
+.static .grain {
+  animation: none;
+}

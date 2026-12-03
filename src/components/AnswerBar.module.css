@@ -1,0 +1,261 @@
+.bar {
+  position: relative;
+  width: min(100% - 2 * var(--gutter), 720px);
+  margin: 0 auto;
+  animation: slide 420ms var(--ease-out) both;
+}
+.frame {
+  position: relative;
+}
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 16px;
+  background: rgba(16, 18, 26, 0.92);
+}
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  color: var(--text);
+}
+.num {
+  font-size: 44px;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.urgent {
+  color: var(--alert);
+}
+.urgent .num {
+  animation: pulse 1s steps(2, jump-none) infinite;
+}
+.field {
+  flex: 1;
+  min-width: 0;
+}
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px 8px;
+  border: 2px solid var(--hairline-strong);
+  border-radius: 0;
+  background: #0b0d14;
+  color: var(--text);
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.6);
+  caret-color: var(--amber);
+}
+.input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.input:focus {
+  border-color: var(--amber);
+}
+.input:disabled {
+  opacity: 0.55;
+}
+.track {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  height: 4px;
+  background: rgba(237, 234, 227, 0.1);
+  clip-path: none;
+}
+.fill {
+  height: 100%;
+  background: var(--sky);
+  transform-origin: left center;
+  transition: transform 100ms linear;
+}
+.fillUrgent {
+  background: var(--alert);
+}
+.meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  height: 32px;
+  padding: 0 16px 4px 84px;
+  pointer-events: none;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--alert);
+  opacity: 0;
+  white-space: nowrap;
+}
+.note::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--alert);
+}
+.noteOn {
+  opacity: 1;
+}
+.noteOut {
+  opacity: 0;
+  transition: opacity 200ms steps(4, end);
+}
+.tries {
+  margin-left: auto;
+  font-size: 20px;
+  color: var(--text);
+  white-space: nowrap;
+  animation: triesPulse 240ms steps(2, end);
+}
+@keyframes triesPulse {
+  0% {
+    color: var(--amber);
+    transform: scale(1.25);
+    transform-origin: right bottom;
+  }
+  50% {
+    color: var(--amber);
+    transform: none;
+  }
+}
+.missA {
+  animation: shakeA 280ms steps(1, end), flashA 280ms steps(1, end);
+}
+.missB {
+  animation: shakeB 280ms steps(1, end), flashB 280ms steps(1, end);
+}
+@keyframes shakeA {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: translateX(-8px);
+  }
+  33% {
+    transform: translateX(8px);
+  }
+  50% {
+    transform: translateX(-4px);
+  }
+  66% {
+    transform: translateX(4px);
+  }
+  83% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes shakeB {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: translateX(-8px);
+  }
+  33% {
+    transform: translateX(8px);
+  }
+  50% {
+    transform: translateX(-4px);
+  }
+  66% {
+    transform: translateX(4px);
+  }
+  83% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes flashA {
+  0%,
+  66% {
+    border-color: var(--alert);
+  }
+}
+@keyframes flashB {
+  0%,
+  66% {
+    border-color: var(--alert);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tries {
+    animation: none;
+  }
+  .missA {
+    animation: flashA 280ms steps(1, end);
+  }
+  .missB {
+    animation: flashB 280ms steps(1, end);
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 479px) {
+  .meta {
+    padding-left: 64px;
+  }
+  .note {
+    font-size: 20px;
+  }
+  .panel {
+    gap: 8px;
+    padding: 12px 12px 16px;
+  }
+  .timer {
+    min-width: 44px;
+  }
+  .num {
+    font-size: 36px;
+  }
+  .input {
+    font-size: 22px;
+    letter-spacing: 0.02em;
+    padding-inline: 8px;
+  }
+  .panel :global(.btn) {
+    padding-inline: 12px;
+    font-size: 22px;
+  }
+}
+/* very narrow phones: note and counter cannot share a line at 20px, so the note drops another size step */
+@media (max-width: 359px) {
+  .meta {
+    padding-left: 44px;
+  }
+  .note {
+    font-size: 16px;
+  }
+}

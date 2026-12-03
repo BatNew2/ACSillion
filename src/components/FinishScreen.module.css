@@ -1,0 +1,175 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  /* keep the road and car clear at the bottom, and the HUD and progress track clear at the top */
+  padding: 96px var(--gutter) calc(var(--road-reserve) + 8px);
+  overflow-y: auto;
+  pointer-events: none;
+  animation: fade 500ms var(--ease-out) both;
+}
+.frame {
+  pointer-events: auto;
+  width: min(100%, 480px);
+  margin: auto;
+}
+@media (max-height: 820px) {
+  .frame {
+    zoom: 0.8;
+  }
+}
+@media (max-height: 700px) {
+  .frame {
+    zoom: 0.66;
+  }
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 20px 16px;
+  text-align: center;
+  background: rgba(16, 18, 26, 0.94);
+}
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.big {
+  margin-top: 4px;
+  font-size: 48px;
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  text-shadow: 3px 3px 0 var(--dusk-2);
+}
+.amber {
+  color: var(--amber);
+  text-shadow: 3px 3px 0 rgba(168, 105, 26, 0.7);
+}
+.unit {
+  margin-left: 8px;
+  font-size: 28px;
+  color: var(--muted);
+  text-shadow: none;
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 7), 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cell {
+  aspect-ratio: 1;
+  max-height: 30px;
+  width: 100%;
+  border: 2px solid var(--night);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+  animation: stamp 360ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.list {
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  border-block: 1px solid var(--hairline);
+  text-align: left;
+}
+.row {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+  font-size: 20px;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+}
+.ans {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pts {
+  letter-spacing: 0.08em;
+}
+.best {
+  font-size: 22px;
+  color: var(--muted);
+}
+.bestTier {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-right: 4px;
+}
+.actions :global(.btn) {
+  padding-inline: 12px;
+  font-size: 22px;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@media (max-height: 640px) {
+  .list {
+    display: none;
+  }
+}
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: -4px;
+}
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--text);
+}
+.rank {
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  color: var(--sky);
+}
+.copyNote {
+  min-height: 18px;
+  margin-top: -4px;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sky);
+}
+.fail {
+  color: var(--alert);
+}

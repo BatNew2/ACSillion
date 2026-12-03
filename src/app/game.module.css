@@ -1,0 +1,37 @@
+.shell {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  /* the bottom of the screen belongs to the road and the car */
+  padding-bottom: var(--road-reserve);
+  pointer-events: none;
+}
+.shell > * {
+  pointer-events: none;
+}
+.shell > * * {
+  pointer-events: auto;
+}
+/* prompt, answer bar and result card live in the open area between the HUD and the road */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  min-height: 0;
+  padding: 56px 0 12px; /* top gap leaves room for the progress ruler under the HUD */
+}
+@media (max-height: 760px) {
+  .stage {
+    gap: 40px;
+    padding-top: 48px;
+  }
+}
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}

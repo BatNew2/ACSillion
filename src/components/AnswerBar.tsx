@@ -1,0 +1,152 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import styles from './AnswerBar.module.css';
+
+export type AnswerRejection = 'unknown' | 'repeat' | 'empty';
+
+const REJECT_TEXT: Record<Exclude<AnswerRejection, 'empty'>, string> = {
+  unknown: 'not on our map',
+  repeat: 'already used',
+};
+
+interface Props {
+  /** false during the countdown: the bar is shown but locked */
+  active: boolean;
+  seconds: number;
+  /** returns a rejection when the attempt was refused (the clock keeps running), null when accepted */
+  onSubmit: (raw: string) => AnswerRejection | null;
+  /** time ran out: receives whatever is in the box, which the parent classifies once */
+  onTimeout: (raw: string) => void;
+}
+
+export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Props) {
+  const [value, setValue] = useState('');
+  const [left, setLeft] = useState(seconds);
+  const [ms, setMs] = useState(seconds * 1000);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const sentRef = useRef(false);
+  const valueRef = useRef('');
+  const [tries, setTries] = useState(0);
+  const [note, setNote] = useState<{ text: string; n: number; leaving?: boolean } | null>(null);
+  const timeoutRef = useRef(onTimeout);
+  const id = useId();
+
+  useEffect(() => {
+    timeoutRef.current = onTimeout;
+  });
+
+  /* Keep the box focused from the moment it mounts (the countdown) through the answer, unless a modal is open;
+     when a modal closes, focus returns here. Typing during the countdown is buffered (the box is never disabled). */
+  useEffect(() => {
+    const focus = () => {
+      if (document.querySelector('dialog[open]')) return;
+      inputRef.current?.focus({ preventScroll: true });
+    };
+    focus();
+    const raf = window.requestAnimationFrame(focus);
+    document.addEventListener('close', focus, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      document.removeEventListener('close', focus, true);
+    };
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    const deadline = performance.now() + seconds * 1000;
+    const tick = window.setInterval(() => {
+      const remain = Math.max(0, deadline - performance.now());
+      setMs(remain);
+      setLeft(Math.ceil(remain / 1000));
+      if (remain <= 0) {
+        window.clearInterval(tick);
+        if (!sentRef.current) {
+          sentRef.current = true;
+          timeoutRef.current(valueRef.current);
+        }
+      }
+    }, 100);
+    return () => window.clearInterval(tick);
+  }, [active, seconds]);
+
+  useEffect(() => {
+    if (!note?.leaving) return;
+    const t = window.setTimeout(() => setNote(null), 200);
+    return () => window.clearTimeout(t);
+  }, [note]);
+
+  const change = (v: string) => {
+    valueRef.current = v;
+    setValue(v);
+    setNote((p) => (p && !p.leaving ? { ...p, leaving: true } : p));
+  };
+
+  const send = () => {
+    if (!active || sentRef.current) return;
+    if (!valueRef.current.trim()) return;
+    sentRef.current = true;
+    const rejected = onSubmit(valueRef.current);
+    if (!rejected) return;
+    /* refused: reopen the bar, clear the box, keep focus and keep the clock running */
+    sentRef.current = false;
+    change('');
+    inputRef.current?.focus();
+    if (rejected === 'empty') return;
+    setTries((n) => n + 1);
+    setNote((p) => ({ text: REJECT_TEXT[rejected], n: (p?.n ?? 0) + 1 }));
+  };
+
+  const urgent = active && left <= 5;
+  const parity = tries % 2 ? 'B' : 'A';
+  return (
+    <form
+      className={styles.bar}
+      onSubmit={(e) => {
+        e.preventDefault();
+        send();
+      }}
+    >
+      <div className={styles.meta} aria-hidden="true">
+        <span key={`note-${note?.n ?? 0}`} className={`${styles.note} ${note ? styles.noteOn : ''} ${note?.leaving ? styles.noteOut : ''}`}>
+          {note?.text}
+        </span>
+        {tries >= 1 && <span key={`tries-${tries}`} className={`label ${styles.tries}`}>tries: {tries}</span>}
+      </div>
+      <div className={`frame lift ${styles.frame}`}>
+        <div className={`panel lg ${styles.panel}`}>
+          <div className={`${styles.timer} ${urgent ? styles.urgent : ''}`} role="timer" aria-label={`${left} seconds left`}>
+            <span className="label">Time</span>
+            <span className={styles.num}>{String(left).padStart(2, '0')}</span>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={id} className="sr-only">
+              Your answer
+            </label>
+            <input
+              id={id}
+              ref={inputRef}
+              className={`${styles.input} ${note && !note.leaving ? styles[`miss${parity}`] : ''}`}
+              type="text"
+              value={value}
+              onChange={(e) => change(e.target.value)}
+              placeholder="type one answer…"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="go"
+              maxLength={48}
+            />
+          </div>
+          <button type="submit" className="btn" disabled={!active}>
+            Drive
+          </button>
+        </div>
+        <div className={styles.track} aria-hidden="true">
+          <div className={`${styles.fill} ${urgent ? styles.fillUrgent : ''}`} style={{ transform: `scaleX(${ms / (seconds * 1000)})` }} />
+        </div>
+      </div>
+    </form>
+  );
+}
