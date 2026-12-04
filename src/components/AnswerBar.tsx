@@ -14,8 +14,9 @@ interface Props {
   /** false during the countdown: the bar is shown but locked */
   active: boolean;
   seconds: number;
-  /** returns a rejection when the attempt was refused (the clock keeps running), null when accepted */
-  onSubmit: (raw: string) => AnswerRejection | null;
+  /** returns a rejection when the attempt was refused (the clock keeps running), null when accepted;
+      a promise means the answer is being checked (the box locks until it settles) */
+  onSubmit: (raw: string) => AnswerRejection | null | Promise<AnswerRejection | null>;
   /** time ran out: receives whatever is in the box, which the parent classifies once */
   onTimeout: (raw: string) => void;
 }
@@ -28,6 +29,9 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
   const sentRef = useRef(false);
   const valueRef = useRef('');
   const [tries, setTries] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
+  const expiredRef = useRef(false);
   const [note, setNote] = useState<{ text: string; n: number; leaving?: boolean } | null>(null);
   const timeoutRef = useRef(onTimeout);
   const id = useId();
@@ -61,8 +65,10 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
       setLeft(Math.ceil(remain / 1000));
       if (remain <= 0) {
         window.clearInterval(tick);
-        if (!sentRef.current) {
+        if (!sentRef.current || checkingRef.current) {
           sentRef.current = true;
+          expiredRef.current = true;
+          checkingRef.current = false;
           timeoutRef.current(valueRef.current);
         }
       }
@@ -76,6 +82,11 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
     return () => window.clearTimeout(t);
   }, [note]);
 
+  /* the box is disabled while a check runs; take focus back once it is enabled again */
+  useEffect(() => {
+    if (!checking) inputRef.current?.focus({ preventScroll: true });
+  }, [checking]);
+
   const change = (v: string) => {
     valueRef.current = v;
     setValue(v);
@@ -86,7 +97,24 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
     if (!active || sentRef.current) return;
     if (!valueRef.current.trim()) return;
     sentRef.current = true;
-    const rejected = onSubmit(valueRef.current);
+    const result = onSubmit(valueRef.current);
+    if (result instanceof Promise) {
+      checkingRef.current = true;
+      setChecking(true);
+      setNote(null);
+      void result.then(settle, () => settle('unknown'));
+      return;
+    }
+    settle(result);
+  };
+
+  const settle = (rejected: AnswerRejection | null) => {
+    if (checkingRef.current) {
+      checkingRef.current = false;
+      /* time ran out while checking: the turn already ended, ignore the late result */
+      if (expiredRef.current) return;
+      setChecking(false);
+    }
     if (!rejected) return;
     /* refused: reopen the bar, clear the box, keep focus and keep the clock running */
     sentRef.current = false;
@@ -111,6 +139,7 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
         <span key={`note-${note?.n ?? 0}`} className={`${styles.note} ${note ? styles.noteOn : ''} ${note?.leaving ? styles.noteOut : ''}`}>
           {note?.text}
         </span>
+        {checking && <span className={`${styles.note} ${styles.noteOn} ${styles.checking}`}>checking…</span>}
         {tries >= 1 && <span key={`tries-${tries}`} className={`label ${styles.tries}`}>tries: {tries}</span>}
       </div>
       <div className={`frame lift ${styles.frame}`}>
@@ -137,9 +166,10 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
               spellCheck={false}
               enterKeyHint="go"
               maxLength={48}
+              disabled={checking}
             />
           </div>
-          <button type="submit" className="btn" disabled={!active}>
+          <button type="submit" className="btn" disabled={!active || checking}>
             Drive
           </button>
         </div>

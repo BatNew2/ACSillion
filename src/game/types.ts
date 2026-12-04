@@ -17,6 +17,8 @@ export interface Prompt {
   answers: Partial<Record<AnswerTier, string[]>>;
   /** variant -> canonical answer */
   aliases?: Record<string, string>;
+  /** When the local classifier misses, ask the server-side judge whether the answer means one of the answers. */
+  semanticJudge?: true;
 }
 
 export interface Zone {

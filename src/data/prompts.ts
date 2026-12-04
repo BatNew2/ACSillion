@@ -40,6 +40,7 @@ function mk(
  */
 export const SCHOOL_OFFENCE_PROMPT: Prompt = {
   id: 'school-offence',
+  semanticJudge: true,
   text: 'Name an action that earns a level offence',
   answers: {
     basic: L(
@@ -511,6 +512,7 @@ export const ACS_TEACHER_PROMPT: Prompt = {
 /** Student Representative Council events. Always the eighth prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
 export const SRC_EVENT_PROMPT: Prompt = {
   id: 'src-event',
+  semanticJudge: true,
   text: 'Name an SRC event that Dominic Setiawan remembers',
   answers: {
     basic: ['Charity Fair', 'UN Day', 'Orientation', "Teachers' Day"],

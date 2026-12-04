@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { gameReducer, initialState } from '@/game/reducer';
 import { TIERS, pickFlavor } from '@/game/tiers';
-import type { TierKey } from '@/game/types';
+import type { Prompt, TierKey } from '@/game/types';
 import { PROMPTS } from '@/data/prompts';
 import World from '@/components/World';
 import TitleScreen from '@/components/TitleScreen';
@@ -14,7 +14,8 @@ import ResultCard, { type ResultReason } from '@/components/ResultCard';
 import FinishScreen, { type RankInfo } from '@/components/FinishScreen';
 import Leaderboard from '@/components/Leaderboard';
 import HowToPlay from '@/components/HowToPlay';
-import { classify } from '@/lib/classify';
+import { classify, type Classification } from '@/lib/classify';
+import { JUDGE_CLIENT_TIMEOUT_MS, fetchJudge } from '@/lib/judge';
 import { shownAnswer } from '@/lib/display';
 import { hashString, jakartaDateKey, pickDrive } from '@/lib/daily';
 import { cleanName, makeEntry, nameKey, rankBoard, type BoardEntry } from '@/lib/leaderboard';
@@ -77,6 +78,8 @@ export default function Page() {
 
   const usedRef = useRef<string[]>([]);
   const lockRef = useRef(false);
+  const judgeRef = useRef(0);
+  const judgeAbortRef = useRef<AbortController | null>(null);
   const dateKeyRef = useRef('');
   const savedRef = useRef(false);
   const latest = useRef({ state, soundOn });
@@ -102,6 +105,7 @@ export default function Page() {
     setMusicEnabled(armed && musicOn);
   }, [armed, musicOn]);
   useEffect(() => () => stopMusic(), []);
+  useEffect(() => () => judgeAbortRef.current?.abort(), []);
 
   /* intro card -> countdown */
   useEffect(() => {
@@ -159,21 +163,15 @@ export default function Page() {
     setBoardOpen(true);
   };
 
-  /* Returns the rejection reason when the attempt is not accepted (no turn is submitted, the clock keeps
-     running); null when the turn was submitted. On timeout the text is classified once and always submits. */
-  const submit = useCallback((raw: string, timedOut = false): AnswerRejection | null => {
+  const reject = useCallback((why: AnswerRejection): AnswerRejection => {
+    playReject();
+    setRejectNote((r) => ({ text: why === 'repeat' ? 'Already used' : 'Not on our map', n: (r?.n ?? 0) + 1 }));
+    return why;
+  }, []);
+
+  /* Commits the turn: `answer` is what the player typed, `result` how it was classified. */
+  const accept = useCallback((prompt: Prompt, answer: string, result: Classification, timedOut: boolean) => {
     const s = latest.current.state;
-    if (s.phase !== 'answering' || lockRef.current) return null;
-    const prompt = s.prompts[s.index];
-    const answer = raw.trim();
-    const result = classify(prompt, answer, usedRef.current);
-    if (!timedOut && result.reason !== 'ok') {
-      if (result.reason === 'empty') return 'empty';
-      const why: AnswerRejection = result.reason === 'repeat' ? 'repeat' : 'unknown';
-      playReject();
-      setRejectNote((r) => ({ text: why === 'repeat' ? 'Already used' : 'Not on our map', n: (r?.n ?? 0) + 1 }));
-      return why;
-    }
     lockRef.current = true;
     setRejectNote(null);
     const tier = TIERS[result.tier];
@@ -201,8 +199,50 @@ export default function Page() {
     });
     playSubmit();
     window.setTimeout(playEngine, 160);
-    return null;
   }, []);
+
+  /* A local miss on a semantic-judge prompt: ask the server. A match is classified as if the player had typed
+     that canonical answer; no match, an error or a timeout is an ordinary wrong answer. */
+  const judge = useCallback(
+    async (prompt: Prompt, answer: string, index: number): Promise<AnswerRejection | null> => {
+      const ticket = ++judgeRef.current;
+      const controller = new AbortController();
+      judgeAbortRef.current = controller;
+      const timer = window.setTimeout(() => controller.abort(), JUDGE_CLIENT_TIMEOUT_MS);
+      const match = await fetchJudge(prompt.id, answer, controller.signal);
+      window.clearTimeout(timer);
+      const s = latest.current.state;
+      /* the turn ended (timer, new prompt) while we waited: the late result is ignored */
+      if (ticket !== judgeRef.current || lockRef.current || s.phase !== 'answering' || s.index !== index) return null;
+      const result = match ? classify(prompt, match, usedRef.current) : null;
+      if (!result || result.reason !== 'ok') return reject(result?.reason === 'repeat' ? 'repeat' : 'unknown');
+      accept(prompt, answer, result, false);
+      return null;
+    },
+    [accept, reject],
+  );
+
+  /* Returns the rejection reason when the attempt is not accepted (no turn is submitted, the clock keeps
+     running); null when the turn was submitted; a promise while the judge is checking. On timeout the text
+     is classified once and always submits. */
+  const submit = useCallback((raw: string, timedOut = false): AnswerRejection | null | Promise<AnswerRejection | null> => {
+    const s = latest.current.state;
+    if (s.phase !== 'answering' || lockRef.current) return null;
+    const prompt = s.prompts[s.index];
+    const answer = raw.trim();
+    if (timedOut) {
+      judgeRef.current++;
+      judgeAbortRef.current?.abort();
+    }
+    const result = classify(prompt, answer, usedRef.current);
+    if (!timedOut && result.reason !== 'ok') {
+      if (result.reason === 'empty') return 'empty';
+      if (result.reason === 'unknown' && prompt.semanticJudge) return judge(prompt, answer, s.index);
+      return reject(result.reason === 'repeat' ? 'repeat' : 'unknown');
+    }
+    accept(prompt, answer, result, timedOut);
+    return null;
+  }, [accept, judge, reject]);
 
   const onTimeout = useCallback((raw: string) => {
     submit(raw, true);

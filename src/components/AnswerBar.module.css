@@ -115,6 +115,13 @@
 .noteOn {
   opacity: 1;
 }
+.checking {
+  color: var(--amber);
+}
+.checking::before {
+  background: var(--amber);
+  animation: pulse 1s steps(2, jump-none) infinite;
+}
 .noteOut {
   opacity: 0;
   transition: opacity 200ms steps(4, end);
