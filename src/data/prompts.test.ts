@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { classify } from '@/lib/classify';
 import { normalize } from '@/lib/normalize';
 import type { AnswerTier } from '@/game/types';
-import { SRC_EVENT_PROMPT, ACS_ANTHEM_PROMPT, ACS_TEACHER_PROMPT, ACS_STAFF_PROMPT, ACS_BRANCH_PROMPT, ACS_CLUB_PROMPT, IGCSE_SUBJECT_PROMPT, PROMPTS, SCHOOL_OFFENCE_PROMPT } from './prompts';
+import { ACS_HOF_PROMPT, SRC_EVENT_PROMPT, ACS_ANTHEM_PROMPT, ACS_TEACHER_PROMPT, ACS_STAFF_PROMPT, ACS_BRANCH_PROMPT, ACS_CLUB_PROMPT, IGCSE_SUBJECT_PROMPT, PROMPTS, SCHOOL_OFFENCE_PROMPT } from './prompts';
 
 const TIERS: AnswerTier[] = ['basic', 'obvious', 'common', 'rare', 'deepcut', 'legend'];
 const MIN_ANSWERS: Record<string, number> = { 'acs-branch': 7, 'acs-staff': 13, 'src-event': 16 };
+const MAX_ANSWERS: Record<string, number> = { 'acs-hof': 130 };
 const byId = (id: string) => {
   const p = PROMPTS.find((x) => x.id === id);
   if (!p) throw new Error(`missing prompt ${id}`);
@@ -27,7 +28,7 @@ describe('PROMPTS data', () => {
     for (const p of PROMPTS) {
       const all = TIERS.flatMap((t) => p.answers[t] ?? []).map(normalize);
       expect(all.length, p.id).toBeGreaterThanOrEqual(MIN_ANSWERS[p.id] ?? 20);
-      expect(all.length, p.id).toBeLessThanOrEqual(90);
+      expect(all.length, p.id).toBeLessThanOrEqual(MAX_ANSWERS[p.id] ?? 90);
       const dupes = all.filter((a, i) => all.indexOf(a) !== i);
       expect(dupes, `${p.id} duplicates`).toEqual([]);
       expect(all.every(Boolean), p.id).toBe(true);
@@ -598,6 +599,79 @@ describe('PROMPTS data', () => {
         expect(r.reason, variant).toBe('ok');
         expect(normalize(r.canonical ?? ''), variant).toBe(normalize(target));
       }
+    });
+  });
+
+  describe('acs-hof', () => {
+    const P = ACS_HOF_PROMPT;
+    const hit = (a: string) => classify(P, a, []);
+    const expectHit = (input: string, canonical: string, tier: string) => {
+      const r = hit(input);
+      expect(r.canonical, input).toBe(canonical);
+      expect(r.tier, input).toBe(tier);
+    };
+    const tiers = ['legend', 'deepcut', 'rare', 'common', 'obvious', 'basic'] as const;
+
+    it('is exported, registered in PROMPTS, with the expected text', () => {
+      expect(P.id).toBe('acs-hof');
+      expect(P.text).toBe('Name a person in the ACS Jakarta Hall of Fame');
+      expect(PROMPTS).toContain(P);
+    });
+
+    it('has the expected number of people per tier, Christopher Widyadi and Sophie Yasa in legend, no Agusta', () => {
+      const count = Object.fromEntries(tiers.map((t) => [t, (P.answers[t] ?? []).length]));
+      expect(count).toEqual({ legend: 2, deepcut: 33, rare: 28, common: 24, obvious: 21, basic: 15 });
+      expect(P.answers.legend).toEqual(['Christopher Widyadi', 'Sophie Keziana Yasa']);
+      const all = tiers.flatMap((t) => P.answers[t] ?? []);
+      expect(new Set(all).size).toBe(all.length);
+      expect(all.some((n) => /agusta/i.test(n))).toBe(false);
+    });
+
+    it('every person resolves by full name', () => {
+      for (const t of tiers) for (const n of P.answers[t] ?? []) expectHit(n, n, t);
+    });
+
+    it('unique surnames and first names resolve; typos snap to the full name', () => {
+      expectHit('Christopher Widyadi', 'Christopher Widyadi', 'legend');
+      expectHit('widyadi', 'Christopher Widyadi', 'legend');
+      expectHit('Sophie Yasa', 'Sophie Keziana Yasa', 'legend');
+      expectHit('Cristopher Widyadi', 'Christopher Widyadi', 'legend');
+      expectHit('Tiffani Tjandra', 'Tiffani W. Tjandra', 'deepcut');
+      expectHit('Timothy Susanto', 'Timothy A. Susanto', 'deepcut');
+      expectHit('Hutabarat', 'Samuel Hutabarat', 'deepcut');
+      expectHit('Stefan Silitonga', 'Stefan Jacob Silitonga', 'obvious');
+      expectHit('Rayner Soetanto', 'Rayner Reagan Soetanto', 'basic');
+      expectHit('Dominic', 'Dominic Kartadjoemena', 'basic');
+      expectHit('Desmond Setiwan', 'Desmond Setiawan', 'obvious');
+    });
+
+    it('shared first names never resolve to a rarer person than the most common holder', () => {
+      expect(hit('henry').tier).toBe('basic');
+      expect(hit('christopher').tier).toBe('rare');
+      expect(hit('nathan').tier).toBe('obvious');
+      expect(hit('patrick').tier).toBe('obvious');
+      expect(hit('jason').tier).toBe('deepcut');
+      expect(hit('michelle').tier).toBe('basic');
+    });
+
+    it('shared surnames are not mapped to the rarer person', () => {
+      for (const s of ['tjandra', 'sudirdjo', 'widojo', 'munandar', 'setiawan', 'kusuma']) {
+        expect(P.aliases?.[s], s).toBeUndefined();
+      }
+      expect(hit('munandar').tier).toBe('basic'); // Amanda (basic) vs Adam (rare) -> more common tier
+      expect(hit('munandar').canonical).toBe('Amanda Mishal Munandar');
+      expect(hit('setiawan').tier).toBe('miss'); // three holders: generic token, never resolves to a rarer person
+      expect(hit('kusuma').tier).toBe('obvious');
+      expect(hit('tjandra').tier).toBe('basic'); // also fuzzy-matches Aline Tjindra Gunawan; never the rarer Tjandra
+      expect(hit('sudirdjo').tier).toBe('deepcut');
+      expect(hit('widojo').tier).toBe('deepcut');
+    });
+
+    it('does not leak into the staff and teacher prompts', () => {
+      expect(classify(ACS_STAFF_PROMPT, 'Christopher Widyadi', []).tier).toBe('miss');
+      expect(classify(ACS_TEACHER_PROMPT, 'Christopher Widyadi', []).tier).toBe('miss');
+      expect(classify(ACS_STAFF_PROMPT, 'widyadi', []).tier).toBe('miss');
+      expect(classify(ACS_TEACHER_PROMPT, 'widyadi', []).tier).toBe('miss');
     });
   });
 

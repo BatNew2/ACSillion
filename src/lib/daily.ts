@@ -1,6 +1,7 @@
 import type { Prompt } from '@/game/types';
 import {
   ACS_ANTHEM_PROMPT,
+  ACS_HOF_PROMPT,
   ACS_BRANCH_PROMPT,
   ACS_CLUB_PROMPT,
   ACS_STAFF_PROMPT,
@@ -53,12 +54,12 @@ export function pickPrompts(pool: Prompt[], seedKey: string, n = 7): Prompt[] {
   return arr.slice(0, Math.min(n, arr.length));
 }
 
-/** Number of prompts in a drive: the eight fixed prompts, no random picks. */
-export const DRIVE_LENGTH = 8;
+/** Number of prompts in a drive: the nine fixed prompts, no random picks. */
+export const DRIVE_LENGTH = 9;
 
-/** A drive: school-offence, acs-club, igcse-subject, acs-branch, acs-anthem, acs-staff, acs-teacher, src-event first, then n-8 distinct seeded picks from the rest of the pool. */
+/** A drive: school-offence, acs-club, igcse-subject, acs-branch, acs-anthem, acs-staff, acs-teacher, src-event, acs-hof first, then n-9 distinct seeded picks from the rest of the pool. */
 export function pickDrive(pool: Prompt[], seedKey: string, n = DRIVE_LENGTH): Prompt[] {
-  const fixed = [SCHOOL_OFFENCE_PROMPT, ACS_CLUB_PROMPT, IGCSE_SUBJECT_PROMPT, ACS_BRANCH_PROMPT, ACS_ANTHEM_PROMPT, ACS_STAFF_PROMPT, ACS_TEACHER_PROMPT, SRC_EVENT_PROMPT];
+  const fixed = [SCHOOL_OFFENCE_PROMPT, ACS_CLUB_PROMPT, IGCSE_SUBJECT_PROMPT, ACS_BRANCH_PROMPT, ACS_ANTHEM_PROMPT, ACS_STAFF_PROMPT, ACS_TEACHER_PROMPT, SRC_EVENT_PROMPT, ACS_HOF_PROMPT];
   const rest = pool.filter((p) => !fixed.some((f) => f.id === p.id));
   return [...fixed, ...pickPrompts(rest, seedKey, Math.max(0, n - fixed.length))];
 }

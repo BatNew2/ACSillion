@@ -545,6 +545,60 @@ export const SRC_EVENT_PROMPT: Prompt = {
   },
 };
 
+/** ACS Jakarta Hall of Fame (graduating class decides the tier: 2026 basic ... 2020 and earlier deepcut). Always the ninth, last prompt of a drive (see pickDrive in lib/daily.ts). */
+const HOF_ANSWERS: Required<Pick<Prompt['answers'], 'basic' | 'obvious' | 'common' | 'rare' | 'deepcut' | 'legend'>> = {
+  basic: [
+    'Amanda Mishal Munandar', 'Raissa Urmilla Senoaji', 'Rayner Reagan Soetanto', 'Kata Tiffany Dirga', 'Dominic Kartadjoemena',
+    'Ashley Victoria Lim', 'Shawn Gan', 'Dylan Hoi Mun Wong', 'Michelle Pratap Mulani', 'Raihanna Osayra Rafina', 'Henry Ante',
+    'Kayana Aarin Kalyca', 'Aline Tjindra Gunawan', 'Antonio Sutow', 'Emily Saraswati',
+  ],
+  obvious: [
+    'Grace Matthea Gunawan', "Shifa' Syaugi", 'Desmond Setiawan', 'Raziel Arogya Rinzen Andiko', 'Steve Nicholas Francis',
+    'James Alexander Tjong', 'Hannah Yvaine Yoncer', 'Henry Jonathan', 'Emilie Linden Rusli', 'Choi Seoyeon', 'Atharva Shukla', 'Stefan Jacob Silitonga', 'Brandon Carlson Budiman', 'Anya Krishna Rahardja', 'Beh Shun Li', 'Abiyan Silalahi',
+    'Patrick Clement Prakasa', 'Nathan Arya Kusuma', 'Giovanna Delazari Suwita', 'Nichelle Angeline Tehunan', 'Sherina Wijaya',
+  ],
+  common: [
+    'Muhammad Fadhil Jayakusuma', 'Arthur Laurius Wigo', 'Winnie Gandawidjaja', 'Rayhan Dioo Tamaldjaja', 'Chew Xuan',
+    'Laura Angelica Napitu', 'Ayla Kimora Sumampouw', 'Richie Ang Cun Cie', 'Farah Aliaya Mundzir', 'Marc Bradley Oei',
+    'Felix Ryan Setiawan', 'Edzel Andika Sutanto', 'Jo An', 'Bonfilio Dazzle Valeriano Gyubi', 'Lee Jing Wei Grace',
+    'Audric Widi Buslim', 'Natashia Chiarabel Septrymen', 'Minori Poedjoketo', 'Valerie William Kalip', 'Claire Aurelie Shuo',
+    'Jeanice Eliana Setyomo', 'Adrien Adhi Kusuma', 'Claretta Janice Suwarna', 'Nataka Clarence',
+  ],
+  rare: [
+    'Lee Jing Han Althea', 'Ralf Benjamin Adam', 'Andrea Christine Priscilla Makatita', 'Wilson Sugiarto', 'Chew Yu',
+    'Shanya Felicia Oktaria', 'Rasendriya Hanif Ilias', 'Aaron Christopher Liong', 'Hannah Patricia Harnin', 'Hanna Wirhagna Prasetyo',
+    'Naomi Roseline Dollye', 'Chang Chien Hsiang', 'Suci Alicia Tam', 'Katiana Ulan Ru-Ying Kamdani', 'Kaelynn Turtan',
+    'Kalisa Kaska Firaz', 'Kayla Nadienne Putri Bera', 'Thalita Bratandari Laksmi H P', 'Gersha Jagwani', 'Adam Omar Munandar',
+    'Priscilla Celine Setiawan', 'Arvin Jayson Oentoro', 'Janice Dermawan', 'Jonathan Christian Suganda', 'Jordan Yong Shu-Yi',
+    'Catharina Belinda Putri', 'Graziella Valencia Cong', 'Sabian Narayan Atmadja',
+  ],
+  deepcut: [
+    'Theora Gavrila Pui', 'Ditha Anggraini Gandamana', 'Gabriel Russell Umboh', 'Louis', 'Sandra Trixi Imeldaline Pike',
+    'Christabel Karunia Notowidjojo', 'Michael Kosasih', 'Steven Hans Kusnadi', 'Nathan Johannes Mathildo Maria Andriessen',
+    'Timothy A. Susanto', 'Haganta R. Ginting', 'Samuel Hutabarat', 'Martin Aurelius Widojo', 'Jason Christoper Sudirdjo',
+    'Felicia Cindy', 'Putri Gifta Desyanmi Santosa', 'Kenzie Mihardja', 'Ethan Yu Zhijie', 'Nadira Pranatio',
+    'Gabriela Philoedita Putri', 'Kiyaranu Putra Pakartiwan', 'Maximilian Shien-Chung Oey', 'Patrick T. Tjandra', 'Davyn C. Sudirdjo',
+    'Jason Sutandinata', 'Matthew A. Widojo', 'Pranav R. Jaswani', 'Amadio Sachi', 'Celine Nugraha', 'Arimbi S.W. Wahono',
+    'Clifford D. Leo', 'Amatta Mirandari', 'Tiffani W. Tjandra',
+  ],
+  legend: ['Christopher Widyadi', 'Sophie Keziana Yasa'],
+};
+
+function hofAliases(): Record<string, string> {
+  const out = tokenAliases(Object.values(HOF_ANSWERS).flat());
+  // too short / too common to stand alone as a name
+  delete out.an;
+  delete out.li;
+  return out;
+}
+
+export const ACS_HOF_PROMPT: Prompt = {
+  id: 'acs-hof',
+  text: 'Name a person in the ACS Jakarta Hall of Fame',
+  answers: HOF_ANSWERS,
+  aliases: hofAliases(),
+};
+
 export const PROMPTS: Prompt[] = [
   SCHOOL_OFFENCE_PROMPT,
   ACS_CLUB_PROMPT,
@@ -554,6 +608,7 @@ export const PROMPTS: Prompt[] = [
   ACS_STAFF_PROMPT,
   ACS_TEACHER_PROMPT,
   SRC_EVENT_PROMPT,
+  ACS_HOF_PROMPT,
   mk(
     'fruit',
     'Name a fruit',

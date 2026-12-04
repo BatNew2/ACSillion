@@ -1,6 +1,6 @@
 import type { Zone } from '@/game/types';
 
-export const WORLD_LENGTH_M = 7200;
+export const WORLD_LENGTH_M = 9000;
 
 export const ZONE_COUNT = 6;
 export const ZONE_LEN = WORLD_LENGTH_M / ZONE_COUNT;
