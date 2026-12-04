@@ -65,6 +65,17 @@ describe('PROMPTS data', () => {
     expect(classify(byId('fruit'), 'spaceship', []).tier).toBe('miss');
   });
 
+  it('ib-subject: shorthand aliases and tiers', () => {
+    const ib = byId('ib-subject');
+    expect(classify(ib, 'math aa', []).tier).toBe('basic');
+    expect(classify(ib, 'tok', []).canonical).toBe('Theory of Knowledge');
+    expect(classify(ib, 'sehs', []).canonical).toBe('Sports Exercise and Health Science');
+    expect(classify(ib, 'ITGS', []).canonical).toBe('Digital Society');
+    expect(classify(ib, 'chinese', []).canonical).toBe('Mandarin');
+    expect(classify(ib, 'classical greek', []).tier).toBe('legend');
+    expect(classify(ib, 'dance', []).tier).toBe('legend');
+  });
+
   describe('school-offence', () => {
     const P = SCHOOL_OFFENCE_PROMPT;
     const tier = (a: string) => classify(P, a, []).tier;

@@ -1,4 +1,5 @@
 import { roadWave } from '../road';
+import { WORLD_LENGTH_M } from '@/data/zones';
 
 /** Per-frame render parameters shared by all draw modules. */
 export interface View {
@@ -54,6 +55,6 @@ export const roadTop = (v: View): number => v.roadCy - v.amp - v.half;
 
 /** Night factor along the world, 0 at the gate, ~1 by the last zones. */
 export function nightAt(m: number): number {
-  const t = Math.min(1, Math.max(0, (m - 200) / 5200));
+  const t = Math.min(1, Math.max(0, (m - 200) / (WORLD_LENGTH_M * 0.85 - 200)));
   return t * t * (3 - 2 * t);
 }

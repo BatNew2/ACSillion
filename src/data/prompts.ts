@@ -250,6 +250,7 @@ export const ACS_CLUB_PROMPT: Prompt = {
 export const IGCSE_SUBJECT_PROMPT: Prompt = {
   id: 'igcse-subject',
   text: 'Name an IGCSE subject',
+  semanticJudge: true,
   answers: {
     basic: ['Mathematics', 'English', 'Physics', 'Chemistry', 'Biology'],
     obvious: ['Computer Science', 'Business Studies', 'Economics', 'Geography', 'History', 'Additional Mathematics', 'English Literature', 'Information and Communication Technology', 'Art and Design', 'Accounting'],
@@ -347,7 +348,88 @@ export const IGCSE_SUBJECT_PROMPT: Prompt = {
   },
 };
 
-/** ACS branches. Always the fourth prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
+/** IB Diploma Programme subjects. Always the fourth prompt of a drive (see pickDrive in lib/daily.ts). Tiers follow how many students take the subject. */
+export const IB_SUBJECT_PROMPT: Prompt = {
+  id: 'ib-subject',
+  text: 'Name an IB subject',
+  semanticJudge: true,
+  answers: {
+    basic: ['Mathematics: Analysis and Approaches', 'English', 'Biology', 'Chemistry', 'Physics', 'Economics', 'Business Management'],
+    obvious: ['Mathematics: Applications and Interpretation', 'Psychology', 'Computer Science', 'Geography', 'History', 'Visual Arts', 'Theory of Knowledge', 'Extended Essay'],
+    common: ['Language A: Literature', 'Language A: Language and Literature', 'Language B', 'Mandarin', 'Indonesian', 'CAS', 'Music', 'Design Technology', 'Environmental Systems and Societies', 'Sports Exercise and Health Science', 'Digital Society', 'Theatre'],
+    rare: ['French', 'Spanish', 'Language ab initio', 'Film', 'Japanese', 'Korean'],
+    deepcut: ['Latin', 'Global Politics', 'Philosophy', 'German'],
+    legend: ['Classical Greek', 'World Religions', 'Social and Cultural Anthropology', 'Literature and Performance', 'Dance'],
+  },
+  aliases: {
+    'math': 'Mathematics: Analysis and Approaches',
+    'maths': 'Mathematics: Analysis and Approaches',
+    'mathematics': 'Mathematics: Analysis and Approaches',
+    'math aa': 'Mathematics: Analysis and Approaches',
+    'maths aa': 'Mathematics: Analysis and Approaches',
+    'aa': 'Mathematics: Analysis and Approaches',
+    'math hl': 'Mathematics: Analysis and Approaches',
+    'math ai': 'Mathematics: Applications and Interpretation',
+    'maths ai': 'Mathematics: Applications and Interpretation',
+    'ai': 'Mathematics: Applications and Interpretation',
+    'english a': 'English',
+    'english b': 'English',
+    'bio': 'Biology',
+    'chem': 'Chemistry',
+    'phys': 'Physics',
+    'econ': 'Economics',
+    'business': 'Business Management',
+    'bm': 'Business Management',
+    'psych': 'Psychology',
+    'cs': 'Computer Science',
+    'comp sci': 'Computer Science',
+    'compsci': 'Computer Science',
+    'computing': 'Computer Science',
+    'art': 'Visual Arts',
+    'visual art': 'Visual Arts',
+    'tok': 'Theory of Knowledge',
+    'ee': 'Extended Essay',
+    'creativity activity service': 'CAS',
+    'creativity action service': 'CAS',
+    'lang lit': 'Language A: Language and Literature',
+    'lang and lit': 'Language A: Language and Literature',
+    'language and literature': 'Language A: Language and Literature',
+    'literature': 'Language A: Literature',
+    'lit': 'Language A: Literature',
+    'language a': 'Language A: Literature',
+    'language b': 'Language B',
+    'lang b': 'Language B',
+    'chinese': 'Mandarin',
+    'mandarin chinese': 'Mandarin',
+    'bahasa indonesia': 'Indonesian',
+    'bahasa': 'Indonesian',
+    'dt': 'Design Technology',
+    'design and technology': 'Design Technology',
+    'ess': 'Environmental Systems and Societies',
+    'environmental systems': 'Environmental Systems and Societies',
+    'sehs': 'Sports Exercise and Health Science',
+    'sports science': 'Sports Exercise and Health Science',
+    'sport science': 'Sports Exercise and Health Science',
+    'sports health science': 'Sports Exercise and Health Science',
+    'itgs': 'Digital Society',
+    'information technology in a global society': 'Digital Society',
+    'drama': 'Theatre',
+    'theater': 'Theatre',
+    'film studies': 'Film',
+    'ab initio': 'Language ab initio',
+    'language b ab initio': 'Language ab initio',
+    'politics': 'Global Politics',
+    'greek': 'Classical Greek',
+    'religions': 'World Religions',
+    'world religion': 'World Religions',
+    'anthropology': 'Social and Cultural Anthropology',
+    'sl anthropology': 'Social and Cultural Anthropology',
+    'literature and performance': 'Literature and Performance',
+    'lit and performance': 'Literature and Performance',
+  },
+};
+
+/** ACS branches. Always the fifth prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
 export const ACS_BRANCH_PROMPT: Prompt = {
   id: 'acs-branch',
   text: 'Name an ACS branch',
@@ -387,7 +469,7 @@ export const ACS_BRANCH_PROMPT: Prompt = {
   },
 };
 
-/** Words of the ACS Jakarta anthem. Always the fifth prompt of a drive (see pickDrive in lib/daily.ts). */
+/** Words of the ACS Jakarta anthem. Always the sixth prompt of a drive (see pickDrive in lib/daily.ts). */
 export const ACS_ANTHEM_PROMPT: Prompt = {
   id: 'acs-anthem',
   text: 'Name a word in the ACS Jakarta anthem',
@@ -458,7 +540,7 @@ const STAFF_NAMES: Record<string, string> = {
   arum: 'Arum Handayani', handayani: 'Arum Handayani', 'arum handayani': 'Arum Handayani',
 };
 
-/** HODs and SMT members (2024-25). Always the sixth prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
+/** HODs and SMT members (2024-25). Always the seventh prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
 export const ACS_STAFF_PROMPT: Prompt = {
   id: 'acs-staff',
   text: 'Name an HOD or SMT member (2024\u201325)',
@@ -472,7 +554,7 @@ export const ACS_STAFF_PROMPT: Prompt = {
   aliases: withTitles(STAFF_NAMES),
 };
 
-/** Non-HOD ACS Jakarta teachers (2024-25). Always the seventh prompt of a drive (see pickDrive in lib/daily.ts). */
+/** Non-HOD ACS Jakarta teachers (2024-25). Always the eighth prompt of a drive (see pickDrive in lib/daily.ts). */
 const TEACHER_ANSWERS: Required<Pick<Prompt['answers'], 'basic' | 'common' | 'rare' | 'deepcut' | 'legend'>> = {
   basic: ['Alan Angelina Tinapa', 'Crestly Torres Tapnio', 'Siti Aulia', 'Sean James Clyde', 'Vanny Septia Efendi'],
     common: ['Alexander Bima Santosa', 'Alina Sim Wei-Ni', 'Amiel Lorenzo Vijandre', 'Andrew John Brady', 'Arnel Rioveros Macabuag', 'Astri Fitri Sulistiowati', 'Bella G. Yosefine Gultom', 'Ferdinand Borromeo Laya', 'Frita Roma Uli', 'Ian McGarry', 'Jose Mary Ilaw Celestino', 'Joshua Mora Repomanta', 'Julius Dennis Malamug Estavillo', 'Leigh David Judge', 'Laurentia Michelle', 'Li Guoqiang', 'Lousiana Dwinta Utami', 'Maria Arlet Alaban Idea', 'Mega Prisay Sidabutar', 'Michael Christopher Brannan', 'Nino Hakim', 'Rhys Owen Bishop', 'Rima Gustiar Nadhia Putri', 'Nitin Chand', 'Paul Lagerweij', 'Raymond Adrian Utama Ng', 'Zhen Jia'],
@@ -509,7 +591,7 @@ export const ACS_TEACHER_PROMPT: Prompt = {
   ),
 };
 
-/** Student Representative Council events. Always the eighth prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
+/** Student Representative Council events. Always the ninth prompt of a drive (see pickDrive in lib/daily.ts). Small by design. */
 export const SRC_EVENT_PROMPT: Prompt = {
   id: 'src-event',
   semanticJudge: true,
@@ -547,7 +629,7 @@ export const SRC_EVENT_PROMPT: Prompt = {
   },
 };
 
-/** ACS Jakarta Hall of Fame (graduating class decides the tier: 2026 basic ... 2020 and earlier deepcut). Always the ninth, last prompt of a drive (see pickDrive in lib/daily.ts). */
+/** ACS Jakarta Hall of Fame (graduating class decides the tier: 2026 basic ... 2020 and earlier deepcut). Always the tenth, last prompt of a drive (see pickDrive in lib/daily.ts). */
 const HOF_ANSWERS: Required<Pick<Prompt['answers'], 'basic' | 'obvious' | 'common' | 'rare' | 'deepcut' | 'legend'>> = {
   basic: [
     'Amanda Mishal Munandar', 'Raissa Urmilla Senoaji', 'Rayner Reagan Soetanto', 'Kata Tiffany Dirga', 'Dominic Kartadjoemena',
@@ -639,6 +721,7 @@ export const PROMPTS: Prompt[] = [
   SCHOOL_OFFENCE_PROMPT,
   ACS_CLUB_PROMPT,
   IGCSE_SUBJECT_PROMPT,
+  IB_SUBJECT_PROMPT,
   ACS_BRANCH_PROMPT,
   ACS_ANTHEM_PROMPT,
   ACS_STAFF_PROMPT,

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import type { Turn } from '@/game/types';
 import { TIERS } from '@/game/tiers';
 import TierIcon from './TierIcon';
@@ -27,6 +28,15 @@ interface Props {
 export default function ResultCard({ turn, reason, flavor, last, onNext }: Props) {
   const tier = TIERS[turn.tier];
   const full = shownAnswer(turn);
+  /* a late Enter from answering must not skip the card: ignore activation right after it appears */
+  const shownAt = useRef(Infinity);
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
+  const next = () => {
+    if (performance.now() - shownAt.current < 400) return;
+    onNext();
+  };
   const frame = useMorph(turn.canonical ? turn.answer : '', full, useReducedMotion());
   return (
     <div className={`${styles.wrap} ${turn.tier === 'legend' ? styles.glow : ''}`}>
@@ -64,7 +74,7 @@ export default function ResultCard({ turn, reason, flavor, last, onNext }: Props
             +{turn.pts} PTS <span aria-hidden="true">·</span> drive {turn.distance}m
           </p>
           <p className={styles.flavor}>{flavor}</p>
-          <button type="button" className={`btn ${styles.next}`} onClick={onNext} autoFocus>
+          <button type="button" className={`btn ${styles.next}`} onClick={next} autoFocus>
             {last ? 'See results' : 'Next turn'} <span aria-hidden="true">►</span>
           </button>
         </div>

@@ -3,11 +3,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import styles from './AnswerBar.module.css';
 
-export type AnswerRejection = 'unknown' | 'repeat' | 'empty';
+export type AnswerRejection = 'unknown' | 'repeat' | 'offline' | 'empty';
 
 const REJECT_TEXT: Record<Exclude<AnswerRejection, 'empty'>, string> = {
   unknown: 'not on our map',
   repeat: 'already used',
+  offline: 'judge offline · try an exact answer',
 };
 
 interface Props {
@@ -34,6 +35,7 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
   const expiredRef = useRef(false);
   const [note, setNote] = useState<{ text: string; n: number; leaving?: boolean } | null>(null);
   const timeoutRef = useRef(onTimeout);
+  const sendRef = useRef<() => void>(() => {});
   const id = useId();
 
   useEffect(() => {
@@ -56,6 +58,32 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
     };
   }, [active]);
 
+  /* While answering, keys pressed with focus elsewhere (a HUD button, the canvas) go to the answer box. */
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      const input = inputRef.current;
+      if (!input || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('dialog[open]')) return;
+      const t = e.target;
+      if (t === input) return;
+      if (t instanceof HTMLElement) {
+        if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+        const interactive = /^(BUTTON|A|SUMMARY)$/.test(t.tagName);
+        if (interactive && (e.key === 'Enter' || e.key === ' ')) return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        input.focus({ preventScroll: true });
+        sendRef.current();
+      } else if (e.key.length === 1) {
+        input.focus({ preventScroll: true }); /* the character then lands in the box */
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active]);
+
   useEffect(() => {
     if (!active) return;
     const deadline = performance.now() + seconds * 1000;
@@ -68,7 +96,6 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
         if (!sentRef.current || checkingRef.current) {
           sentRef.current = true;
           expiredRef.current = true;
-          checkingRef.current = false;
           timeoutRef.current(valueRef.current);
         }
       }
@@ -82,7 +109,7 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
     return () => window.clearTimeout(t);
   }, [note]);
 
-  /* the box is disabled while a check runs; take focus back once it is enabled again */
+  /* the box is read-only while a check runs; make sure it still has focus once the check is over */
   useEffect(() => {
     if (!checking) inputRef.current?.focus({ preventScroll: true });
   }, [checking]);
@@ -111,7 +138,7 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
   const settle = (rejected: AnswerRejection | null) => {
     if (checkingRef.current) {
       checkingRef.current = false;
-      /* time ran out while checking: the turn already ended, ignore the late result */
+      /* time ran out while checking: the parent settles the turn itself, nothing left to do here */
       if (expiredRef.current) return;
       setChecking(false);
     }
@@ -124,6 +151,10 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
     setTries((n) => n + 1);
     setNote((p) => ({ text: REJECT_TEXT[rejected], n: (p?.n ?? 0) + 1 }));
   };
+
+  useEffect(() => {
+    sendRef.current = send;
+  });
 
   const urgent = active && left <= 5;
   const parity = tries % 2 ? 'B' : 'A';
@@ -139,8 +170,10 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
         <span key={`note-${note?.n ?? 0}`} className={`${styles.note} ${note ? styles.noteOn : ''} ${note?.leaving ? styles.noteOut : ''}`}>
           {note?.text}
         </span>
-        {checking && <span className={`${styles.note} ${styles.noteOn} ${styles.checking}`}>checking…</span>}
         {tries >= 1 && <span key={`tries-${tries}`} className={`label ${styles.tries}`}>tries: {tries}</span>}
+      </div>
+      <div className={styles.meta} role="status">
+        {checking && <span className={`${styles.note} ${styles.noteOn} ${styles.checking}`}>checking…</span>}
       </div>
       <div className={`frame lift ${styles.frame}`}>
         <div className={`panel lg ${styles.panel}`}>
@@ -166,7 +199,8 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
               spellCheck={false}
               enterKeyHint="go"
               maxLength={48}
-              disabled={checking}
+              readOnly={checking}
+              aria-busy={checking}
             />
           </div>
           <button type="submit" className="btn" disabled={!active || checking}>

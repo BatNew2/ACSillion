@@ -17,6 +17,7 @@ import HowToPlay from '@/components/HowToPlay';
 import { classify, type Classification } from '@/lib/classify';
 import { JUDGE_CLIENT_TIMEOUT_MS, fetchJudge } from '@/lib/judge';
 import { shownAnswer } from '@/lib/display';
+import { addUsed, usedFor, type UsedAnswers } from '@/lib/used';
 import { hashString, jakartaDateKey, pickDrive } from '@/lib/daily';
 import { cleanName, makeEntry, nameKey, rankBoard, type BoardEntry } from '@/lib/leaderboard';
 import { addBoardEntry, loadBoard, saveName, setMusicPref, setSoundPref } from '@/lib/storage';
@@ -76,7 +77,11 @@ export default function Page() {
   const remembered = useStoredName();
   const nameText = draft ?? remembered;
 
-  const usedRef = useRef<string[]>([]);
+  /* answers taken this drive, kept per prompt: the same word may be used again on a different prompt */
+  const usedRef = useRef<UsedAnswers>({});
+  const judgeBusyRef = useRef(false);
+  /* the timer ran out while a judge check was still in flight: that check settles the turn */
+  const graceRef = useRef(false);
   const lockRef = useRef(false);
   const judgeRef = useRef(0);
   const judgeAbortRef = useRef<AbortController | null>(null);
@@ -130,7 +135,9 @@ export default function Page() {
     const key = jakartaDateKey(new Date());
     dateKeyRef.current = key;
     savedRef.current = false;
-    usedRef.current = [];
+    usedRef.current = {};
+    judgeBusyRef.current = false;
+    graceRef.current = false;
     lockRef.current = false;
     setToday(null);
     setTargetM(0);
@@ -165,7 +172,8 @@ export default function Page() {
 
   const reject = useCallback((why: AnswerRejection): AnswerRejection => {
     playReject();
-    setRejectNote((r) => ({ text: why === 'repeat' ? 'Already used' : 'Not on our map', n: (r?.n ?? 0) + 1 }));
+    const text = why === 'repeat' ? 'Already used' : why === 'offline' ? 'Judge offline' : 'Not on our map';
+    setRejectNote((r) => ({ text, n: (r?.n ?? 0) + 1 }));
     return why;
   }, []);
 
@@ -176,7 +184,7 @@ export default function Page() {
     setRejectNote(null);
     const tier = TIERS[result.tier];
     if (result.tier !== 'miss') {
-      usedRef.current = [...usedRef.current, answer, ...(result.canonical ? [result.canonical] : [])];
+      usedRef.current = addUsed(usedRef.current, prompt.id, answer, ...(result.canonical ? [result.canonical] : []));
     }
     const reason: ResultReason = result.reason === 'ok' ? 'ok' : timedOut ? 'timeout' : result.reason;
     const seed = hashString(`${prompt.id}:${answer}`);
@@ -202,41 +210,58 @@ export default function Page() {
   }, []);
 
   /* A local miss on a semantic-judge prompt: ask the server. A match is classified as if the player had typed
-     that canonical answer; no match, an error or a timeout is an ordinary wrong answer. */
+     that canonical answer; no match is an ordinary wrong answer; an unreachable judge is reported as offline.
+     If the timer runs out while the check is in flight (graceRef), the check still settles the turn: a match
+     is accepted, anything else is a timeout miss. */
   const judge = useCallback(
     async (prompt: Prompt, answer: string, index: number): Promise<AnswerRejection | null> => {
       const ticket = ++judgeRef.current;
       const controller = new AbortController();
       judgeAbortRef.current = controller;
+      judgeBusyRef.current = true;
       const timer = window.setTimeout(() => controller.abort(), JUDGE_CLIENT_TIMEOUT_MS);
-      const match = await fetchJudge(prompt.id, answer, controller.signal);
+      const verdict = await fetchJudge(prompt.id, answer, controller.signal);
       window.clearTimeout(timer);
+      if (ticket !== judgeRef.current) return null;
+      judgeBusyRef.current = false;
+      const grace = graceRef.current;
+      graceRef.current = false;
       const s = latest.current.state;
-      /* the turn ended (timer, new prompt) while we waited: the late result is ignored */
-      if (ticket !== judgeRef.current || lockRef.current || s.phase !== 'answering' || s.index !== index) return null;
-      const result = match ? classify(prompt, match, usedRef.current) : null;
-      if (!result || result.reason !== 'ok') return reject(result?.reason === 'repeat' ? 'repeat' : 'unknown');
-      accept(prompt, answer, result, false);
-      return null;
+      /* the turn ended (new prompt, restart) while we waited: the late result is ignored */
+      if (lockRef.current || s.phase !== 'answering' || s.index !== index) return null;
+      const used = usedFor(usedRef.current, prompt.id);
+      const result = verdict.status === 'match' ? classify(prompt, verdict.match, used) : null;
+      if (result && result.reason === 'ok') {
+        accept(prompt, answer, result, false);
+        return null;
+      }
+      if (grace) {
+        accept(prompt, answer, classify(prompt, answer, used), true);
+        return null;
+      }
+      return reject(verdict.status === 'offline' ? 'offline' : result?.reason === 'repeat' ? 'repeat' : 'unknown');
     },
     [accept, reject],
   );
 
   /* Returns the rejection reason when the attempt is not accepted (no turn is submitted, the clock keeps
      running); null when the turn was submitted; a promise while the judge is checking. On timeout the text
-     is classified once and always submits. */
+     is classified once and always submits (unless a judge check is in flight: see judge). */
   const submit = useCallback((raw: string, timedOut = false): AnswerRejection | null | Promise<AnswerRejection | null> => {
     const s = latest.current.state;
     if (s.phase !== 'answering' || lockRef.current) return null;
     const prompt = s.prompts[s.index];
     const answer = raw.trim();
-    if (timedOut) {
-      judgeRef.current++;
-      judgeAbortRef.current?.abort();
+    if (timedOut && judgeBusyRef.current) {
+      graceRef.current = true;
+      return null;
     }
-    const result = classify(prompt, answer, usedRef.current);
+    const used = usedFor(usedRef.current, prompt.id);
+    const result = classify(prompt, answer, used);
     if (!timedOut && result.reason !== 'ok') {
-      if (result.reason === 'empty') return 'empty';
+      if (!answer) return 'empty';
+      /* nothing letter-like to compare (punctuation, emoji, other scripts): refused, never sent to the judge */
+      if (result.reason === 'empty') return reject('unknown');
       if (result.reason === 'unknown' && prompt.semanticJudge) return judge(prompt, answer, s.index);
       return reject(result.reason === 'repeat' ? 'repeat' : 'unknown');
     }
@@ -260,6 +285,8 @@ export default function Page() {
 
   const onCountdownDone = useCallback(() => {
     lockRef.current = false;
+    judgeBusyRef.current = false;
+    graceRef.current = false;
     setRejectNote(null);
     playGo();
     dispatch({ type: 'BEGIN_ANSWERING' });

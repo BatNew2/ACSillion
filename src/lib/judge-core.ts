@@ -24,7 +24,7 @@ export function validateJudgeRequest(body: unknown, prompts: Prompt[] = PROMPTS)
   const { promptId, answer } = body as Record<string, unknown>;
   if (typeof promptId !== 'string' || typeof answer !== 'string') return { ok: false, error: 'bad body' };
   const trimmed = answer.trim();
-  if (!trimmed || trimmed.length > MAX_JUDGE_ANSWER) return { ok: false, error: 'bad answer' };
+  if (!trimmed || trimmed.length > MAX_JUDGE_ANSWER || !normalize(trimmed)) return { ok: false, error: 'bad answer' };
   const prompt = prompts.find((p) => p.id === promptId);
   if (!prompt || !prompt.semanticJudge) return { ok: false, error: 'bad prompt' };
   return { ok: true, prompt, answer: trimmed };

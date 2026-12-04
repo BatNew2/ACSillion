@@ -17,13 +17,15 @@ describe('judge request validation', () => {
     expect(validateJudgeRequest({ promptId: 1, answer: 'a' }).ok).toBe(false);
     expect(validateJudgeRequest({ promptId: 'src-event', answer: 5 }).ok).toBe(false);
     expect(validateJudgeRequest({ promptId: 'src-event', answer: '   ' }).ok).toBe(false);
+    expect(validateJudgeRequest({ promptId: 'src-event', answer: '!!! ...' }).ok).toBe(false);
+    expect(validateJudgeRequest({ promptId: 'src-event', answer: '学校' }).ok).toBe(false);
     expect(validateJudgeRequest({ promptId: 'src-event', answer: 'a'.repeat(81) }).ok).toBe(false);
     expect(validateJudgeRequest({ promptId: 'src-event', answer: 'a'.repeat(80) }).ok).toBe(true);
     expect(validateJudgeRequest({ promptId: 'nope', answer: 'a' }).ok).toBe(false);
   });
   it('only opted-in prompts are judged, and name prompts are not', () => {
     const on = PROMPTS.filter((p) => p.semanticJudge).map((p) => p.id);
-    expect(on.sort()).toEqual([SCHOOL_OFFENCE_PROMPT.id, SRC_EVENT_PROMPT.id].sort());
+    expect(on.sort()).toEqual([SCHOOL_OFFENCE_PROMPT.id, SRC_EVENT_PROMPT.id, 'igcse-subject', 'ib-subject'].sort());
     for (const p of PROMPTS.filter((p) => !p.semanticJudge)) {
       expect(validateJudgeRequest({ promptId: p.id, answer: 'x' }).ok).toBe(false);
     }

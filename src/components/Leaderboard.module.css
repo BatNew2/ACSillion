@@ -116,7 +116,8 @@
 .cName { width: 27%; }
 .cNum { width: 84px; text-align: right !important; font-variant-numeric: tabular-nums; }
 .cBest { width: auto; }
-.cStrip { width: 96px; }
+/* 9 squares: 9 x 8px + 8 x 2px gap = 88px, plus the cell's 16px of padding */
+.cStrip { width: 112px; }
 .unit {
   margin-left: 4px;
   font-size: 16px;
