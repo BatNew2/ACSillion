@@ -378,7 +378,8 @@ describe('PROMPTS data', () => {
       expectHit('kita', 'kita', 'rare');
       expectHit('main', 'main', 'deepcut');
       expectHit('negeri', 'negeri', 'deepcut');
-      expectHit('yore', 'yore', 'legend');
+      expectHit('yore', 'yore', 'rare');
+      expectHit('dauntless', 'dauntless', 'legend');
       expectHit('pertentangan', 'pertentangan', 'legend');
     });
 
@@ -665,6 +666,19 @@ describe('PROMPTS data', () => {
       expect(hit('tjandra').tier).toBe('basic'); // also fuzzy-matches Aline Tjindra Gunawan; never the rarer Tjandra
       expect(hit('sudirdjo').tier).toBe('deepcut');
       expect(hit('widojo').tier).toBe('deepcut');
+    });
+
+    it('a unique token or name pair beats a shared token (althea lee, grace lee, sophie yasa, henry ...)', () => {
+      for (const i of ['althea lee', 'lee althea', 'althea', 'jing han althea', 'Althea Lee Jing Han']) {
+        expectHit(i, 'Lee Jing Han Althea', 'rare');
+      }
+      for (const i of ['grace lee', 'lee grace', 'wei grace', 'jing wei']) expectHit(i, 'Lee Jing Wei Grace', 'common');
+      expectHit('sophie yasa', 'Sophie Keziana Yasa', 'legend');
+      expectHit('yasa sophie', 'Sophie Keziana Yasa', 'legend');
+      expectHit('henry jonathan', 'Henry Jonathan', 'obvious');
+      expectHit('jonathan henry', 'Henry Jonathan', 'obvious');
+      expectHit('henry ante', 'Henry Ante', 'basic');
+      expectHit('ante henry', 'Henry Ante', 'basic');
     });
 
     it('does not leak into the staff and teacher prompts', () => {

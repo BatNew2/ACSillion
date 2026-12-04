@@ -394,9 +394,9 @@ export const ACS_ANTHEM_PROMPT: Prompt = {
     basic: ['ACS', 'forever', 'selamanya', 'sing', 'God', 'in', 'of', 'and', 'the', 'a', 'our', 'to', 'this', 'from', 'it', 'may'],
     obvious: ['more', 'save', 'land', 'heaven', 'bless', 'truth', 'light', 'beacon', 'nyanyikan', 'Tuhan', 'selalu'],
     common: ['hero', 'island', 'year', 'emblem', 'sound', 'Oldham', 'days', 'came', 'here', 'grand', 'round'],
-    rare: ['western', 'shores', 'planted', 'stand', 'echo', 'kami', 'dari', 'asia', 'dunia', 'kita', 'satu', 'dan', 'siswa', 'hati', 'tujuan', 'untuk', 'semuanya', 'menyanyikan', 'takkan', 'ada', 'kan'],
+    rare: ['yore', 'western', 'shores', 'planted', 'stand', 'echo', 'kami', 'dari', 'asia', 'dunia', 'kita', 'satu', 'dan', 'siswa', 'hati', 'tujuan', 'untuk', 'semuanya', 'menyanyikan', 'takkan', 'ada', 'kan'],
     deepcut: ['endeavour', 'regions', 'main', 'bersatu', 'berkati', 'negeri'],
-    legend: ['yore', 'dauntless', 'pertentangan', 'belahan', 'teguh'],
+    legend: ['dauntless', 'pertentangan', 'belahan', 'teguh'],
   },
   aliases: {
     endeavor: 'endeavour',
@@ -584,8 +584,42 @@ const HOF_ANSWERS: Required<Pick<Prompt['answers'], 'basic' | 'obvious' | 'commo
   legend: ['Christopher Widyadi', 'Sophie Keziana Yasa'],
 };
 
+/**
+ * Every set of 2+ name tokens that belongs to exactly one person (e.g. "althea lee", "grace lee", "jing han althea")
+ * is an alias for that person, in the written order and reversed. Sets shared by several people are left to classify.
+ */
+function tokenSubsetAliases(names: string[]): Record<string, string> {
+  const subsetsOf = (name: string): string[][] => {
+    const toks = normalize(name).split(' ').filter((t) => t.length >= 2);
+    const out: string[][] = [];
+    for (let mask = 1; mask < 1 << toks.length; mask++) {
+      const sub = toks.filter((_, i) => mask & (1 << i));
+      if (sub.length >= 2) out.push(sub);
+    }
+    return out;
+  };
+  const owners = new Map<string, Set<string>>();
+  for (const name of names) {
+    for (const sub of subsetsOf(name)) {
+      const key = [...sub].sort().join(' ');
+      if (!owners.has(key)) owners.set(key, new Set());
+      owners.get(key)?.add(name);
+    }
+  }
+  const out: Record<string, string> = {};
+  for (const name of names) {
+    for (const sub of subsetsOf(name)) {
+      if (owners.get([...sub].sort().join(' '))?.size !== 1) continue;
+      out[sub.join(' ')] = name;
+      out[[...sub].reverse().join(' ')] = name;
+    }
+  }
+  return out;
+}
+
 function hofAliases(): Record<string, string> {
-  const out = tokenAliases(Object.values(HOF_ANSWERS).flat());
+  const names = Object.values(HOF_ANSWERS).flat();
+  const out = { ...tokenSubsetAliases(names), ...tokenAliases(names) };
   // too short / too common to stand alone as a name
   delete out.an;
   delete out.li;
