@@ -139,7 +139,7 @@ export default function AnswerBar({ active, seconds, onSubmit, onTimeout }: Prop
         <span key={`note-${note?.n ?? 0}`} className={`${styles.note} ${note ? styles.noteOn : ''} ${note?.leaving ? styles.noteOut : ''}`}>
           {note?.text}
         </span>
-        {checking && <span className={`${styles.note} ${styles.noteOn} ${styles.checking}`}>checking…</span>}
+        {checking && <span className={`${styles.note} ${styles.noteOn} ${styles.checking}`}>checkingâ€¦</span>}
         {tries >= 1 && <span key={`tries-${tries}`} className={`label ${styles.tries}`}>tries: {tries}</span>}
       </div>
       <div className={`frame lift ${styles.frame}`}>
